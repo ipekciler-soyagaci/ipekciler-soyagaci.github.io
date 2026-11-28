@@ -1,0 +1,3742 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="tugrul">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>İpekçi Ailesi — Dijital Soyağacı Arşivi</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet Harita Kütüphanesi -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- jsPDF (PDF Dışa Aktarım) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ==========================================================================
+       1. DÖRT ÖZBEÖZ TÜRKÇE TEMA
+          - Tuğrul (Açık)
+          - Bürküt (Koyu)
+          - Tulpar (Açık)
+          - Börü (Koyu)
+       ========================================================================== */
+
+    :root,
+    [data-theme="tugrul"] {
+      --bg-canvas: #F5F2EB;
+      --bg-surface: #FAF8F3;
+      --bg-surface-hover: #FFFFFF;
+      --bg-panel: rgba(245, 242, 235, 0.92);
+      --bg-chip: rgba(26, 25, 24, 0.045);
+      --border-subtle: #D8D2C5;
+      --border-strong: #B5AC9A;
+      --text-primary: #1A1918;
+      --text-secondary: #5C574F;
+      --text-muted: #8A8378;
+      --accent: #8C4A32;
+      --accent-soft: rgba(140, 74, 50, 0.11);
+      --accent-text: #FAF8F3;
+      --line-default: #C4BCAC;
+      --line-active: #8C4A32;
+      --gender-m: #5A738E;
+      --gender-f: #A6655E;
+      --shadow-card: 0 2px 10px -2px rgba(26, 25, 24, 0.06);
+      --shadow-card-hover: 0 10px 26px -8px rgba(26, 25, 24, 0.14);
+
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --name-size: 1.18rem;
+      --name-weight: 700;
+      --radius-card: 2px;
+      --radius-avatar: 2px;
+      --radius-btn: 2px;
+
+      --grid-image:
+        linear-gradient(to right, rgba(26, 25, 24, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(26, 25, 24, 0.045) 1px, transparent 1px);
+      --grid-size: 40px 40px;
+    }
+
+    [data-theme="burkut"] {
+      --bg-canvas: #141311;
+      --bg-surface: #1C1A17;
+      --bg-surface-hover: #25221E;
+      --bg-panel: rgba(20, 19, 17, 0.9);
+      --bg-chip: rgba(236, 231, 221, 0.055);
+      --border-subtle: #332F29;
+      --border-strong: #544C42;
+      --text-primary: #ECE7DD;
+      --text-secondary: #A89F91;
+      --text-muted: #787064;
+      --accent: #C4A47C;
+      --accent-soft: rgba(196, 164, 124, 0.14);
+      --accent-text: #141311;
+      --line-default: #453F37;
+      --line-active: #C4A47C;
+      --gender-m: #7D9AB8;
+      --gender-f: #C48B82;
+      --shadow-card: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+      --shadow-card-hover: 0 12px 30px -6px rgba(0, 0, 0, 0.75);
+
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --name-size: 1.18rem;
+      --name-weight: 700;
+      --radius-card: 2px;
+      --radius-avatar: 2px;
+      --radius-btn: 2px;
+
+      --grid-image:
+        linear-gradient(to right, rgba(236, 231, 221, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(236, 231, 221, 0.04) 1px, transparent 1px);
+      --grid-size: 40px 40px;
+    }
+
+    [data-theme="tulpar"] {
+      --bg-canvas: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-surface-hover: #F1F5F9;
+      --bg-panel: rgba(248, 250, 252, 0.9);
+      --bg-chip: rgba(15, 23, 42, 0.045);
+      --border-subtle: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+      --accent: #2563EB;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --accent-text: #FFFFFF;
+      --line-default: #CBD5E1;
+      --line-active: #2563EB;
+      --gender-m: #3B82F6;
+      --gender-f: #EC4899;
+      --shadow-card: 0 4px 16px -4px rgba(15, 23, 42, 0.07);
+      --shadow-card-hover: 0 12px 28px -8px rgba(15, 23, 42, 0.14);
+
+      --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --name-size: 0.94rem;
+      --name-weight: 600;
+      --radius-card: 10px;
+      --radius-avatar: 9999px;
+      --radius-btn: 8px;
+
+      --grid-image: radial-gradient(circle, rgba(15, 23, 42, 0.09) 1px, transparent 1px);
+      --grid-size: 24px 24px;
+    }
+
+    [data-theme="boru"] {
+      --bg-canvas: #0E1015;
+      --bg-surface: #161922;
+      --bg-surface-hover: #1E222E;
+      --bg-panel: rgba(14, 16, 21, 0.88);
+      --bg-chip: rgba(255, 255, 255, 0.05);
+      --border-subtle: #262B38;
+      --border-strong: #3B4254;
+      --text-primary: #F3F4F6;
+      --text-secondary: #9CA3AF;
+      --text-muted: #6B7280;
+      --accent: #60A5FA;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-text: #0E1015;
+      --line-default: #2F374A;
+      --line-active: #60A5FA;
+      --gender-m: #60A5FA;
+      --gender-f: #F472B6;
+      --shadow-card: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+      --shadow-card-hover: 0 12px 32px -8px rgba(0, 0, 0, 0.78);
+
+      --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --name-size: 0.94rem;
+      --name-weight: 600;
+      --radius-card: 10px;
+      --radius-avatar: 9999px;
+      --radius-btn: 8px;
+
+      --grid-image: radial-gradient(circle, rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+      --grid-size: 24px 24px;
+    }
+
+    /* ==========================================================================
+       2. TEMEL & YARDIMCI STİLLER
+       ========================================================================== */
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display { font-family: var(--font-display); }
+    .font-mono-theme { font-family: var(--font-mono); }
+
+    .theme-panel {
+      background-color: var(--bg-panel);
+      border-color: var(--border-subtle);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .theme-surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .theme-input {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-btn);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ctrl-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-btn);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .primary-btn {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-btn);
+      font-weight: 600;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover { opacity: 0.92; }
+
+    .seg-tab {
+      color: var(--text-secondary);
+      border-radius: var(--radius-btn);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .seg-tab:hover { color: var(--text-primary); }
+
+    .seg-tab.active {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    /* Soyağacı Kanvası */
+    #tree-viewport {
+      background-color: var(--bg-canvas);
+      background-image: var(--grid-image);
+      background-size: var(--grid-size);
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Kişi Kartı (İki İsimli Kişiler İçin Ferah Boyut) */
+    .person-card {
+      position: absolute;
+      width: 252px;
+      height: 124px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      overflow: hidden;
+      transition:
+        background-color 0.25s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.18s ease;
+    }
+
+    .person-card:hover {
+      background-color: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-2px);
+      z-index: 20;
+    }
+
+    .person-card.focal {
+      border-width: 2.5px;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card-hover);
+    }
+
+    .person-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent), var(--shadow-card-hover);
+      z-index: 30;
+    }
+
+    .person-card .gender-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+    }
+
+    .person-card .gender-M { background-color: var(--gender-m); }
+    .person-card .gender-F { background-color: var(--gender-f); }
+
+    .person-card .card-name {
+      font-family: var(--font-display);
+      font-size: var(--name-size);
+      font-weight: var(--name-weight);
+      color: var(--text-primary);
+      line-height: 1.12;
+    }
+
+    .person-card .card-avatar {
+      border-radius: var(--radius-avatar);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-display);
+      overflow: hidden;
+    }
+
+    /* SVG Bağlantı Çizgileri */
+    .tree-line {
+      fill: none;
+      stroke: var(--line-default);
+      stroke-width: 1.6;
+      transition: stroke 0.25s ease, stroke-width 0.2s ease;
+    }
+
+    .tree-line.spouse-dashed { stroke-dasharray: 4 4; }
+
+    .tree-line.active {
+      stroke: var(--line-active);
+      stroke-width: 2.4;
+    }
+
+    .marriage-dot {
+      fill: var(--bg-canvas);
+      stroke: var(--line-default);
+      stroke-width: 1.6;
+    }
+
+    .marriage-dot.active {
+      fill: var(--accent);
+      stroke: var(--accent);
+    }
+
+    /* Detay Çekmecesi */
+    #detail-drawer {
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    #detail-drawer.closed {
+      transform: translateX(105%);
+      pointer-events: none;
+    }
+
+    #detail-drawer.open {
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .rel-chip {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-btn);
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .rel-chip:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 99px; }
+
+    /* Leaflet Harita Özelleştirmeleri */
+    .custom-map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      transition: transform 0.15s ease;
+    }
+
+    .custom-map-pin:hover { transform: scale(1.12); }
+
+    .leaflet-popup-content-wrapper {
+      background-color: var(--bg-surface) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card) !important;
+      box-shadow: var(--shadow-card-hover) !important;
+    }
+
+    .leaflet-popup-tip { background-color: var(--bg-surface) !important; }
+    .leaflet-popup-close-button { color: var(--text-muted) !important; }
+
+    .map-filter-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-btn);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .map-filter-btn.active {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Koyu temalarda OpenStreetMap katmanını zarif koyu haritaya çevirir (API anahtarsız) */
+    [data-theme="burkut"] .leaflet-tile-pane,
+    [data-theme="boru"] .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
+    }
+  </style>
+</head>
+<body class="relative overflow-hidden">
+
+  <!-- ========================================================================
+       1. GİRİŞ EKRANI
+       ======================================================================== -->
+  <section
+    id="auth-overlay"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+    style="background-color: var(--bg-canvas); background-image: var(--grid-image); background-size: var(--grid-size);"
+  >
+    <div
+      class="theme-surface border w-full max-w-md p-6 sm:p-8 shadow-2xl relative"
+      style="border-radius: var(--radius-card);"
+    >
+      <!-- Üst: Bağlantı Durumu & Tema Seçici -->
+      <div class="flex items-center justify-between gap-2 mb-6">
+        <div class="flex items-center gap-1.5">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full" style="background-color: #16A34A;"></span>
+          <span id="cloud-status-text" class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+            Canlı Bulut Arşivi
+          </span>
+        </div>
+        <select
+          id="auth-theme-select"
+          class="theme-input font-mono-theme text-[11px] px-2.5 py-1 cursor-pointer"
+          aria-label="Tema Seç"
+        >
+          <option value="tugrul">☀ Tuğrul (Açık)</option>
+          <option value="burkut">☾ Bürküt (Koyu)</option>
+          <option value="tulpar">☀ Tulpar (Açık)</option>
+          <option value="boru">☾ Börü (Koyu)</option>
+        </select>
+      </div>
+
+      <!-- Başlık -->
+      <div class="mb-6">
+        <h1 id="auth-family-title" class="font-display text-3xl sm:text-4xl font-bold leading-tight" style="color: var(--text-primary);">
+          İpekçi Ailesi
+        </h1>
+        <p id="auth-family-subtitle" class="text-xs sm:text-sm mt-1.5 leading-relaxed" style="color: var(--text-secondary);">
+          Dijital Soyağacı Arşivi. Devam etmek için ortak aile şifresini girin.
+        </p>
+      </div>
+
+      <!-- Ortak Aile Şifresi (Sunucu Korumalı Giriş) -->
+      <form id="form-family-pass" class="space-y-4">
+        <div>
+          <label class="block font-mono-theme text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+            Ortak Aile Şifresi
+          </label>
+          <input
+            id="input-family-pass"
+            type="password"
+            placeholder="Aile şifresini girin..."
+            class="theme-input w-full px-3.5 py-2.5 text-sm"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <button type="submit" id="btn-family-submit" class="primary-btn w-full py-2.5 text-sm">Arşive Gir</button>
+      </form>
+
+      <!-- Hata Mesajı -->
+      <p id="auth-error" class="text-xs mt-3 text-center hidden" style="color: #DC2626;"></p>
+
+      <!-- Alt: Yönetici Girişi (Firebase Email/Password) -->
+      <div class="mt-6 pt-5 border-t" style="border-color: var(--border-subtle);">
+        <button
+          id="btn-toggle-admin-login"
+          type="button"
+          class="w-full text-center font-mono-theme text-[11px] cursor-pointer hover:underline"
+          style="color: var(--text-muted);"
+        >
+          Yönetici (Admin) Girişi
+        </button>
+
+        <form id="form-admin-login" class="mt-3 space-y-2.5 hidden">
+          <input
+            id="input-admin-email"
+            type="email"
+            placeholder="Yönetici e-posta adresi"
+            class="theme-input w-full px-3 py-2 text-xs"
+            autocomplete="username"
+            required
+          />
+          <div class="flex gap-2">
+            <input
+              id="input-admin-pass"
+              type="password"
+              placeholder="Yönetici şifresi"
+              class="theme-input flex-1 px-3 py-2 text-xs"
+              autocomplete="current-password"
+              required
+            />
+            <button type="submit" id="btn-admin-submit" class="primary-btn px-4 py-2 text-xs">Giriş</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Giriş Ekranı Alt İmza -->
+    <div class="fixed bottom-2.5 left-1/2 -translate-x-1/2 font-mono-theme text-[10px] pointer-events-none select-none opacity-75 whitespace-nowrap" style="color: var(--text-muted);">
+      Mehmet Fatih İpekçi tarafından tasarlanmıştır.
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       2. ANA UYGULAMA ÇERÇEVESİ
+       ======================================================================== -->
+  <div id="app-shell" class="w-full h-full flex flex-col hidden">
+
+    <!-- Üst Menü (Header) -->
+    <header class="theme-panel z-30 border-b px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="w-8 h-8 flex items-center justify-center border shrink-0"
+            style="border-color: var(--border-subtle); background-color: var(--accent-soft); color: var(--accent); border-radius: var(--radius-btn);"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="2.5"></circle>
+              <circle cx="6" cy="19" r="2.5"></circle>
+              <circle cx="18" cy="19" r="2.5"></circle>
+              <path d="M12 7.5V13"></path>
+              <path d="M6 16.5V13H18V16.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="header-family-title" class="font-display text-base sm:text-lg font-bold leading-none truncate" style="color: var(--text-primary);">
+              İpekçi Ailesi
+            </h1>
+            <p id="header-family-subtitle" class="font-mono-theme text-[10px] truncate mt-0.5" style="color: var(--text-muted);">
+              Dijital Soyağacı Arşivi
+            </p>
+          </div>
+        </div>
+
+        <!-- Ağaç / Harita Geçişi -->
+        <div
+          class="inline-flex p-0.5 border shrink-0"
+          style="background-color: var(--bg-canvas); border-color: var(--border-subtle); border-radius: var(--radius-btn);"
+        >
+          <button id="view-tree-btn" type="button" class="seg-tab active px-3 py-1.5 text-xs">Ağaç</button>
+          <button id="view-map-btn" type="button" class="seg-tab px-3 py-1.5 text-xs">Harita</button>
+        </div>
+      </div>
+
+      <!-- Orta: Arama Çubuğu -->
+      <div class="relative flex-1 min-w-[170px] max-w-xs order-3 sm:order-2">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Kişi, lakap, şehir ara..."
+          class="theme-input w-full pl-8 pr-3 py-1.5 text-xs"
+          autocomplete="off"
+        />
+        <svg
+          width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          style="color: var(--text-muted);"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <div
+          id="search-results"
+          class="theme-surface border absolute left-0 right-0 top-full mt-1.5 shadow-xl max-h-64 overflow-y-auto custom-scroll hidden z-50"
+          style="border-radius: var(--radius-card);"
+        ></div>
+      </div>
+
+      <!-- Sağ: İndir, Tema Seçici, Yönetici Paneli, Çıkış -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button
+          id="btn-open-export"
+          type="button"
+          class="ctrl-btn px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5"
+          title="Soyağacını PNG veya PDF olarak indir"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>İndir</span>
+        </button>
+
+        <select
+          id="header-theme-select"
+          class="theme-input font-mono-theme text-[11px] px-2.5 py-1.5 cursor-pointer"
+          aria-label="Tema Seç"
+        >
+          <option value="tugrul">☀ Tuğrul (Açık)</option>
+          <option value="burkut">☾ Bürküt (Koyu)</option>
+          <option value="tulpar">☀ Tulpar (Açık)</option>
+          <option value="boru">☾ Börü (Koyu)</option>
+        </select>
+
+        <button id="btn-open-admin" type="button" class="primary-btn px-3 py-1.5 text-xs hidden">
+          Yönetici Paneli
+        </button>
+
+        <button id="btn-logout" type="button" class="ctrl-btn px-2.5 py-1.5 text-xs">
+          Çıkış
+        </button>
+      </div>
+    </header>
+
+    <!-- Ana İçerik Alanı (Ağaç + Harita) -->
+    <div class="relative flex-1 overflow-hidden">
+
+      <!-- A) SOYAĞACI GÖRÜNÜMÜ -->
+      <main id="tree-viewport" class="w-full h-full relative cursor-grab active:cursor-grabbing overflow-hidden">
+        <div id="tree-world" class="absolute top-0 left-0 origin-top-left" style="width: 3600px; height: 2400px;">
+          <svg id="tree-svg" width="3600" height="2400" class="absolute inset-0 pointer-events-none overflow-visible"></svg>
+          <div id="tree-unlinked-box" class="hidden absolute border border-dashed pointer-events-none" style="border-color: var(--border-strong); border-radius: var(--radius-card);"></div>
+          <div id="tree-nodes" class="absolute inset-0"></div>
+        </div>
+
+        <!-- Boş Soyağacı Karşılama Ekranı -->
+        <div id="empty-tree-state" class="hidden absolute inset-0 flex items-center justify-center p-6 pointer-events-auto">
+          <div class="theme-surface border p-8 max-w-md text-center shadow-xl" style="border-radius: var(--radius-card);">
+            <div class="w-12 h-12 mx-auto mb-4 flex items-center justify-center border" style="border-color: var(--border-subtle); background-color: var(--accent-soft); color: var(--accent); border-radius: var(--radius-btn);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+            </div>
+            <h2 class="font-display text-2xl font-bold" style="color: var(--text-primary);">Soyağacı Henüz Boş</h2>
+            <p class="text-xs mt-2 leading-relaxed" style="color: var(--text-secondary);">
+              İlk kişiyi ekleyerek <strong>İpekçi Ailesi</strong> soyağacını ilmek ilmek inşa etmeye başlayabilirsiniz.
+            </p>
+            <button id="btn-empty-add-first" type="button" class="primary-btn mt-5 px-5 py-2.5 text-xs hidden">
+              + İlk Kişiyi Ekle
+            </button>
+          </div>
+        </div>
+
+        <!-- Sol Alt: Tema Bilgi Kartı (Varsayılan KAPALI, İsteğe Bağlı Açılır) -->
+        <aside id="theme-spec-card" class="theme-panel hidden fixed bottom-20 sm:bottom-8 left-3 right-3 sm:left-4 sm:right-auto z-30 border px-3.5 py-3 sm:max-w-xs shadow-lg" style="border-radius: var(--radius-card);">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>
+              <span id="spec-title" class="text-xs font-semibold tracking-tight" style="color: var(--text-primary);">☀ Tuğrul (Açık)</span>
+            </div>
+            <button id="btn-hide-spec" type="button" class="font-mono-theme text-[10px] cursor-pointer hover:underline" style="color: var(--text-muted);">
+              Gizle
+            </button>
+          </div>
+          <p id="spec-desc" class="text-[11px] leading-relaxed" style="color: var(--text-secondary);"></p>
+          <div class="mt-2.5 pt-2.5 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Font</span>
+              <span id="spec-fonts" class="font-mono-theme text-[10px] font-medium text-right" style="color: var(--text-primary);"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Palet</span>
+              <div id="spec-swatches" class="flex items-center gap-1.5"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Sol Alt: Tema Bilgisi Açma Butonu (Varsayılan GÖRÜNÜR, Aktif Tema Adını Gösterir) -->
+        <button
+          id="btn-show-spec"
+          type="button"
+          class="theme-panel fixed bottom-8 left-3 sm:left-4 z-20 border px-2.5 sm:px-3 py-1.5 font-mono-theme text-[11px] shadow cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
+          style="border-radius: var(--radius-btn); color: var(--text-primary);"
+        >
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--accent);"></span>
+          <span id="btn-show-spec-label">☀ Tuğrul (Açık)</span>
+        </button>
+
+        <!-- Sağ Alt: Zoom & Ortala Kontrolleri -->
+        <div class="fixed bottom-8 right-3 sm:right-4 z-20 flex items-center gap-1 sm:gap-1.5">
+          <button id="zoom-out" type="button" class="ctrl-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-base font-medium" title="Uzaklaştır">−</button>
+          <div id="zoom-level" class="theme-panel hidden sm:flex border px-2.5 h-9 items-center justify-center font-mono-theme text-xs min-w-[54px]" style="color: var(--text-secondary); border-radius: var(--radius-btn);">
+            86%
+          </div>
+          <button id="zoom-in" type="button" class="ctrl-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-base font-medium" title="Yakınlaştır">+</button>
+          <button id="zoom-reset" type="button" class="ctrl-btn px-2.5 sm:px-3 h-8 sm:h-9 text-xs font-medium" title="Odak Kişiyi Ortala">Ortala</button>
+        </div>
+      </main>
+
+      <!-- B) HARİTA GÖRÜNÜMÜ -->
+      <section id="map-view" class="w-full h-full relative hidden">
+        <div id="leaflet-map" class="w-full h-full z-10"></div>
+
+        <!-- Harita Filtre Barı (Sade: Doğum / Vefat / Mezar) -->
+        <div class="absolute top-3 left-14 right-3 sm:right-auto z-[500] flex flex-wrap items-center gap-2 pointer-events-auto">
+          <button data-map-filter="birth" type="button" class="map-filter-btn active px-3 py-1.5 text-xs inline-flex items-center gap-1.5 shadow">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: #D97706;"></span>
+            Doğum
+          </button>
+          <button data-map-filter="death" type="button" class="map-filter-btn active px-3 py-1.5 text-xs inline-flex items-center gap-1.5 shadow">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: #475569;"></span>
+            Vefat
+          </button>
+          <button data-map-filter="grave" type="button" class="map-filter-btn active px-3 py-1.5 text-xs inline-flex items-center gap-1.5 shadow">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: #8C4A32;"></span>
+            Mezar
+          </button>
+        </div>
+      </section>
+
+      <!-- En Alt Orta: Zarif Tasarım İmzası -->
+      <div class="fixed bottom-1.5 left-1/2 -translate-x-1/2 z-20 font-mono-theme text-[10px] pointer-events-none select-none opacity-75 whitespace-nowrap" style="color: var(--text-muted);">
+        Mehmet Fatih İpekçi tarafından tasarlanmıştır.
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       3. SAĞ DETAY ÇEKMECESİ
+       ======================================================================== -->
+  <aside
+    id="detail-drawer"
+    class="closed fixed top-0 right-0 bottom-0 z-40 w-full sm:w-[420px] shadow-2xl flex flex-col"
+    aria-label="Kişi Detay Kartı"
+  >
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+      <span id="drawer-role-badge" class="font-mono-theme text-[10px] uppercase tracking-widest px-2 py-0.5 border" style="border-color: var(--border-subtle); color: var(--accent); background-color: var(--accent-soft); border-radius: var(--radius-btn);">
+        KİŞİ KARTI
+      </span>
+      <div class="flex items-center gap-1.5">
+        <button id="drawer-edit-btn" type="button" class="ctrl-btn px-2.5 py-1 text-xs hidden">Düzenle</button>
+        <button id="drawer-delete-btn" type="button" class="ctrl-btn px-2.5 py-1 text-xs hidden" style="color: #DC2626;">Sil</button>
+        <button id="drawer-close-btn" type="button" class="ctrl-btn w-8 h-8 flex items-center justify-center" title="Kapat (ESC)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="drawer-body" class="flex-1 overflow-y-auto custom-scroll px-5 py-5 space-y-5"></div>
+  </aside>
+
+  <!-- ========================================================================
+       4. YÖNETİCİ PANELİ MODALI
+       ======================================================================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6" style="background-color: rgba(0, 0, 0, 0.58);">
+    <div class="theme-surface border w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl" style="border-radius: var(--radius-card);">
+      <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0" style="border-color: var(--border-subtle);">
+        <div>
+          <h2 class="font-display text-2xl font-bold leading-tight">Yönetici Paneli</h2>
+          <p class="font-mono-theme text-[10px] mt-0.5" style="color: var(--text-muted);">
+            Tüm değişiklikler bulut veritabanına anında kaydedilir
+          </p>
+        </div>
+        <button id="btn-close-admin" type="button" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="px-5 pt-3 border-b flex items-center gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <button data-admin-tab="people" type="button" class="seg-tab active px-3.5 py-2 text-xs mb-2">Kişiler</button>
+        <button data-admin-tab="settings" type="button" class="seg-tab px-3.5 py-2 text-xs mb-2">Aile &amp; Site Ayarları</button>
+        <button data-admin-tab="data" type="button" class="seg-tab px-3.5 py-2 text-xs mb-2">Veri &amp; Yedek</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll p-5">
+        <!-- SEKME 1: KİŞİLER -->
+        <div id="admin-tab-people" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <input
+              id="admin-search-input"
+              type="text"
+              placeholder="Listede ara (ad, lakap, yıl, şehir)..."
+              class="theme-input flex-1 px-3 py-2 text-xs"
+            />
+            <button id="btn-admin-new-person" type="button" class="primary-btn px-4 py-2 text-xs shrink-0">
+              + Yeni Kişi Ekle
+            </button>
+          </div>
+          <div id="admin-people-list" class="space-y-2"></div>
+        </div>
+
+        <!-- SEKME 2: AİLE & SİTE AYARLARI -->
+        <form id="admin-tab-settings" class="space-y-4 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1.5" style="color: var(--text-muted);">
+                Aile / Soyağacı Başlığı
+              </label>
+              <input id="set-family-title" type="text" class="theme-input w-full px-3 py-2 text-sm" placeholder="İpekçi Ailesi" />
+            </div>
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1.5" style="color: var(--text-muted);">
+                Alt Başlık / Dönem
+              </label>
+              <input id="set-family-subtitle" type="text" class="theme-input w-full px-3 py-2 text-sm" placeholder="Dijital Soyağacı Arşivi" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono-theme text-[10px] uppercase mb-1.5" style="color: var(--text-muted);">
+              Odak Kişi (Ağacın Merkezindeki Kalın Çerçeveli Kişi)
+            </label>
+            <select id="set-focal-person" class="theme-input w-full px-3 py-2 text-xs"></select>
+          </div>
+
+          <div class="pt-3 border-t" style="border-color: var(--border-subtle);">
+            <div class="p-3 border text-xs leading-relaxed" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn); color: var(--text-secondary);">
+              <strong style="color: var(--text-primary);">Tam Korumalı Sunucu Kilidi Aktif:</strong> Ortak aile şifresi artık doğrudan Firebase Authentication üzerinden (<span class="font-mono-theme">soyagaci@ipekci.com</span>) korunmaktadır. Şifreyi değiştirmek için Firebase Console → Authentication → Users bölümünü kullanabilirsiniz.
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="submit" class="primary-btn px-5 py-2.5 text-xs">Ayarları Buluta Kaydet</button>
+          </div>
+        </form>
+
+        <!-- SEKME 3: VERİ YEDEKLEME -->
+        <div id="admin-tab-data" class="space-y-4 hidden">
+          <div class="p-4 border space-y-3" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn);">
+            <h3 class="text-sm font-semibold">JSON Yedekleme &amp; Geri Yükleme</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              Tüm aile kayıtlarınızı bilgisayarınıza JSON dosyası olarak yedekleyebilir veya mevcut bir yedeği buluta aktarabilirsiniz.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-open-json" type="button" class="ctrl-btn px-3.5 py-2 text-xs">JSON Görüntüle / İçe Aktar</button>
+              <button id="btn-download-json" type="button" class="ctrl-btn px-3.5 py-2 text-xs">JSON Dosyası İndir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       5. KİŞİ EKLEME / DÜZENLEME MODALI
+       ======================================================================== -->
+  <div id="person-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6" style="background-color: rgba(0, 0, 0, 0.62);">
+    <form id="person-form" class="theme-surface border w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl" style="border-radius: var(--radius-card);">
+      <div class="px-5 py-4 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-subtle);">
+        <h2 id="person-modal-title" class="font-display text-2xl font-bold">Yeni Kişi Ekle</h2>
+        <button type="button" id="btn-close-person-modal" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+        <input id="f-id" type="hidden" />
+
+        <!-- Temel Kimlik -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">
+              Ad &amp; Soyad *
+            </label>
+            <input id="f-fullName" type="text" required class="theme-input w-full px-3 py-2 text-sm" placeholder="Örn: Mehmet Fatih İpekçi" />
+          </div>
+
+          <div>
+            <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">
+              Önceki Soyadı / Eski Aile Adı
+            </label>
+            <input id="f-maidenName" type="text" class="theme-input w-full px-3 py-2 text-xs" placeholder="Örn: Albayrak" />
+          </div>
+
+          <div>
+            <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">
+              Lakap / Aile İçi Hitap
+            </label>
+            <input id="f-nickname" type="text" class="theme-input w-full px-3 py-2 text-xs" placeholder="Örn: Koca Ali" />
+          </div>
+
+          <div>
+            <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">
+              Cinsiyet
+            </label>
+            <select id="f-gender" class="theme-input w-full px-3 py-2 text-xs">
+              <option value="M">Erkek</option>
+              <option value="F">Kadın</option>
+            </select>
+          </div>
+
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="f-isAlive" type="checkbox" checked class="w-4 h-4 accent-current" />
+              <span class="text-xs font-medium" style="color: var(--text-primary);">Hayatta</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Fotoğraf Yükleme -->
+        <div class="p-3.5 border space-y-2.5" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn);">
+          <label class="block font-mono-theme text-[10px] uppercase" style="color: var(--text-muted);">
+            Fotoğraf (Yoksa Baş Harflerden Monogram Görünür)
+          </label>
+          <div class="flex items-center gap-3.5">
+            <div id="f-photo-preview" class="w-14 h-14 shrink-0 border flex items-center justify-center font-display text-lg font-bold overflow-hidden" style="border-color: var(--border-subtle); background-color: var(--accent-soft); color: var(--accent); border-radius: var(--radius-avatar);">
+              ?
+            </div>
+            <div class="flex-1 space-y-2">
+              <div class="flex flex-wrap gap-2">
+                <label class="ctrl-btn px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                  <span>Bilgisayardan / Galeriden Seç</span>
+                  <input id="f-photo-file" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button type="button" id="btn-clear-photo" class="ctrl-btn px-2.5 py-1.5 text-xs hidden" style="color: #DC2626;">
+                  Kaldır
+                </button>
+              </div>
+              <input id="f-photoUrl" type="text" class="theme-input w-full px-2.5 py-1 text-[11px]" placeholder="veya görsel bağlantısı (URL) yapıştırın..." />
+            </div>
+          </div>
+        </div>
+
+        <!-- Doğum, Vefat ve Konumlar (Otomatik Tamamlama + Haritadan Seçici) -->
+        <div class="space-y-3 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+              Doğum, Vefat ve Konumlar
+            </h3>
+            <span class="font-mono-theme text-[9.5px]" style="color: var(--text-muted);">
+              Yer adını yazıp seçince koordinat otomatik dolar
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Tarihi</label>
+              <input id="f-birthDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="1997-04-12 veya 1997" />
+            </div>
+            <div class="relative">
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Yeri (Ara &amp; Seç)</label>
+              <input id="f-birthPlace" type="text" autocomplete="off" class="theme-input w-full px-3 py-1.5 text-xs" placeholder="Örn: Bafra, Samsun" />
+              <div id="suggest-birthPlace" class="theme-surface border absolute left-0 right-0 top-full mt-1 shadow-xl max-h-48 overflow-y-auto custom-scroll hidden z-50" style="border-radius: var(--radius-btn);"></div>
+            </div>
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Koordinatı</label>
+              <div class="flex gap-1">
+                <input id="f-birthCoords" type="text" class="theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono-theme" placeholder="Otomatik dolar" />
+                <button type="button" data-pick-coord="f-birthCoords" data-pick-place="f-birthPlace" class="ctrl-btn px-2 py-1.5 text-xs shrink-0" title="Haritadan tıkla ve seç">📍</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="death-fields-wrap" class="space-y-3 hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Tarihi</label>
+                <input id="f-deathDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="1994-11-03 veya 1994" />
+              </div>
+              <div class="relative">
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Yeri (Ara &amp; Seç)</label>
+                <input id="f-deathPlace" type="text" autocomplete="off" class="theme-input w-full px-3 py-1.5 text-xs" placeholder="Örn: Samsun" />
+                <div id="suggest-deathPlace" class="theme-surface border absolute left-0 right-0 top-full mt-1 shadow-xl max-h-48 overflow-y-auto custom-scroll hidden z-50" style="border-radius: var(--radius-btn);"></div>
+              </div>
+              <div>
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Koordinatı</label>
+                <div class="flex gap-1">
+                  <input id="f-deathCoords" type="text" class="theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono-theme" placeholder="Otomatik dolar" />
+                  <button type="button" data-pick-coord="f-deathCoords" data-pick-place="f-deathPlace" class="ctrl-btn px-2 py-1.5 text-xs shrink-0" title="Haritadan tıkla ve seç">📍</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="relative">
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Mezar Yeri (Ara &amp; Seç)</label>
+                <input id="f-gravePlace" type="text" autocomplete="off" class="theme-input w-full px-3 py-1.5 text-xs" placeholder="Örn: Asri Mezarlık, Samsun" />
+                <div id="suggest-gravePlace" class="theme-surface border absolute left-0 right-0 top-full mt-1 shadow-xl max-h-48 overflow-y-auto custom-scroll hidden z-50" style="border-radius: var(--radius-btn);"></div>
+              </div>
+              <div>
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Mezar Koordinatı</label>
+                <div class="flex gap-1">
+                  <input id="f-graveCoords" type="text" class="theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono-theme" placeholder="Otomatik dolar veya haritadan seç" />
+                  <button type="button" data-pick-coord="f-graveCoords" data-pick-place="f-gravePlace" class="ctrl-btn px-2.5 py-1.5 text-xs shrink-0" title="Haritadan tıkla ve seç">📍 Haritadan Seç</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aile Bağları -->
+        <div class="space-y-3 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+            Aile Bağları
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Baba (Yalnızca Erkek Kayıtlar)</label>
+              <select id="f-fatherId" class="theme-input w-full px-3 py-2 text-xs"></select>
+            </div>
+            <div>
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Anne (Yalnızca Kadın Kayıtlar)</label>
+              <select id="f-motherId" class="theme-input w-full px-3 py-2 text-xs"></select>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label id="f-spouse-label" class="block font-mono-theme text-[10px] uppercase" style="color: var(--text-muted);">
+              Eş / Eşler (1. eş ağaçta görünür, diğerleri kişi kartında listelenir)
+            </label>
+            <div id="f-spouse-chips" class="flex flex-wrap gap-1.5 min-h-[34px] p-2 border" style="background-color: var(--bg-canvas); border-color: var(--border-subtle); border-radius: var(--radius-btn);"></div>
+            <div class="flex gap-2">
+              <select id="f-spouse-picker" class="theme-input flex-1 px-3 py-1.5 text-xs"></select>
+              <button type="button" id="btn-add-spouse-chip" class="ctrl-btn px-3 py-1.5 text-xs font-medium shrink-0">+ Eş Ekle</button>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
+            <input id="f-showInTree" type="checkbox" checked class="w-4 h-4 accent-current" />
+            <span class="text-xs font-medium" style="color: var(--text-secondary);">Soyağacında göster</span>
+          </label>
+        </div>
+
+        <!-- Meslekler -->
+        <div class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <label class="block font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+            Meslek / Uğraşlar (Kronolojik Sıralı)
+          </label>
+          <div id="f-occ-list" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="f-occ-input" type="text" class="theme-input flex-1 px-3 py-1.5 text-xs" placeholder="Meslek yazıp ekleyin..." />
+            <button type="button" id="btn-add-occ" class="ctrl-btn px-3 py-1.5 text-xs">+ Ekle</button>
+          </div>
+        </div>
+
+        <!-- Biyografi -->
+        <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <label class="block font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+            Kısa Biyografi &amp; Hikâyeler
+          </label>
+          <textarea id="f-bio" rows="3" class="theme-input w-full px-3 py-2 text-xs leading-relaxed" placeholder="Göç hikâyesi, anılar, önemli notlar..."></textarea>
+        </div>
+
+        <!-- Kaynakça -->
+        <div class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <label class="block font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
+            Bilgi Kaynağı &amp; Dipnotlar
+          </label>
+          <div id="f-source-list" class="space-y-1.5"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="f-src-field" type="text" class="theme-input px-2.5 py-1.5 text-xs" placeholder="Alan (Örn: Genel)" />
+            <input id="f-src-note" type="text" class="theme-input sm:col-span-2 px-2.5 py-1.5 text-xs" placeholder="Kaynak (Örn: e-Devlet Kaydı)" />
+          </div>
+          <button type="button" id="btn-add-source" class="ctrl-btn px-3 py-1.5 text-xs">+ Kaynak Ekle</button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t flex items-center justify-end gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <button type="button" id="btn-cancel-person" class="ctrl-btn px-4 py-2 text-xs">Vazgeç</button>
+        <button type="submit" class="primary-btn px-5 py-2 text-xs">Kaydet</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========================================================================
+       6A. PNG / PDF DIŞA AKTARMA MODALI
+       ======================================================================== -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" style="background-color: rgba(0, 0, 0, 0.62);">
+    <div class="theme-surface border w-full max-w-md p-5 space-y-4 shadow-2xl" style="border-radius: var(--radius-card);">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-2xl font-bold">Soyağacını İndir</h3>
+        <button type="button" id="btn-close-export" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+        Seçili tema renkleriyle yüksek çözünürlüklü PNG görseli veya yazdırılabilir PDF belgesi oluşturun.
+      </p>
+      <div>
+        <label class="block font-mono-theme text-[10px] uppercase mb-1.5" style="color: var(--text-muted);">
+          Odak Kişi (Merkez Alınacak Kişi)
+        </label>
+        <select id="export-focal-select" class="theme-input w-full px-3 py-2 text-xs"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="btn-export-png" class="primary-btn py-2.5 text-xs">PNG Olarak İndir</button>
+        <button type="button" id="btn-export-pdf" class="ctrl-btn py-2.5 text-xs font-semibold">PDF Olarak İndir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       6B. JSON DIŞA / İÇE AKTARMA MODALI
+       ======================================================================== -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" style="background-color: rgba(0, 0, 0, 0.62);">
+    <div class="theme-surface border w-full max-w-2xl p-5 space-y-3 shadow-2xl" style="border-radius: var(--radius-card);">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold">JSON Veri Yedeği</h3>
+        <button type="button" id="btn-close-json" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
+      </div>
+      <textarea id="json-textarea" rows="12" class="theme-input w-full p-3 font-mono-theme text-[11px] custom-scroll"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-copy-json" class="ctrl-btn px-3.5 py-2 text-xs">Panoya Kopyala</button>
+        <button type="button" id="btn-import-json" class="primary-btn px-4 py-2 text-xs">Bu JSON'u Buluta Aktar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       6C. HARİTADAN NOKTA SEÇME MODALI
+       ======================================================================== -->
+  <div id="coord-picker-modal" class="fixed inset-0 z-[58] hidden flex items-center justify-center p-3 sm:p-6" style="background-color: rgba(0, 0, 0, 0.65);">
+    <div class="theme-surface border w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden" style="border-radius: var(--radius-card);">
+      <div class="px-4 py-3 border-b flex items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 class="font-display text-xl font-bold leading-tight">Haritadan Konum Seç</h3>
+          <p class="font-mono-theme text-[10px]" style="color: var(--text-muted);">
+            Haritada istediğiniz noktaya tıklayarak tam konumu işaretleyin
+          </p>
+        </div>
+        <button type="button" id="btn-close-coord-picker" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
+      </div>
+      <div id="coord-picker-map" class="w-full h-[360px] sm:h-[420px]"></div>
+      <div class="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+        <span id="coord-picker-readout" class="font-mono-theme text-xs" style="color: var(--text-secondary);">
+          Henüz bir nokta seçilmedi
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-coord-picker" class="ctrl-btn px-3.5 py-1.5 text-xs">Vazgeç</button>
+          <button type="button" id="btn-apply-coord-picker" class="primary-btn px-4 py-1.5 text-xs">Bu Konumu Kullan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       7. ONAY MODALI & TOAST BİLDİRİMİ
+       ======================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4" style="background-color: rgba(0, 0, 0, 0.65);">
+    <div class="theme-surface border w-full max-w-sm p-5 space-y-4 shadow-2xl" style="border-radius: var(--radius-card);">
+      <h3 id="confirm-title" class="font-display text-xl font-bold">Onay</h3>
+      <p id="confirm-message" class="text-xs leading-relaxed" style="color: var(--text-secondary);"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirm-cancel" class="ctrl-btn px-4 py-2 text-xs">Vazgeç</button>
+        <button type="button" id="confirm-ok" class="primary-btn px-4 py-2 text-xs">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="toast"
+    class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 text-xs font-medium shadow-xl pointer-events-none opacity-0 transition-opacity duration-200"
+    style="background-color: var(--text-primary); color: var(--bg-canvas); border-radius: var(--radius-btn);"
+  ></div>
+
+  <!-- ========================================================================
+       8. UYGULAMA MANTIĞI (Firebase Bulut + Ağaç + Harita + Export)
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         FIREBASE YAPILANDIRMASI (İpekçi Ailesi Canlı Bulut Projesi)
+         ---------------------------------------------------------------------- */
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyDoIbYFwWblsBc5k0YWvfSX3MkvKlN_xmk',
+        authDomain: 'ipekciler-soyagaci.firebaseapp.com',
+        projectId: 'ipekciler-soyagaci',
+        storageBucket: 'ipekciler-soyagaci.firebasestorage.app',
+        messagingSenderId: '382538700286',
+        appId: '1:382538700286:web:92311aa1404a4378441caf'
+      };
+
+      const FAMILY_EMAIL = 'soyagaci@ipekci.com';
+      const CARD_W = 252;
+      const CARD_H = 124;
+
+      const THEME_META = {
+        tugrul: {
+          title: '☀ Tuğrul (Açık)',
+          desc: 'Sıcak kâğıt tonu, mimari ince ızgara, klasik yazıt zarafetinde tipografi ve müze kataloğu estetiği.',
+          fonts: 'Cormorant Garamond + IBM Plex Mono',
+          mapStyle: 'light',
+          swatches: ['#F5F2EB', '#FAF8F3', '#1A1918', '#8C4A32'],
+          exportColors: {
+            bg: '#F5F2EB', card: '#FAF8F3', border: '#D8D2C5', text: '#1A1918',
+            sub: '#5C574F', muted: '#8A8378', accent: '#8C4A32', line: '#C4BCAC',
+            m: '#5A738E', f: '#A6655E', fontDisplay: 'Georgia, serif', fontMono: 'monospace'
+          }
+        },
+        burkut: {
+          title: '☾ Bürküt (Koyu)',
+          desc: 'Derin obsidyen zemin üzerinde kemik rengi yazıtlar ve antik pirinç vurgularla gece arşivi ağırlığı.',
+          fonts: 'Cormorant Garamond + IBM Plex Mono',
+          mapStyle: 'dark',
+          swatches: ['#141311', '#1C1A17', '#ECE7DD', '#C4A47C'],
+          exportColors: {
+            bg: '#141311', card: '#1C1A17', border: '#332F29', text: '#ECE7DD',
+            sub: '#A89F91', muted: '#787064', accent: '#C4A47C', line: '#453F37',
+            m: '#7D9AB8', f: '#C48B82', fontDisplay: 'Georgia, serif', fontMono: 'monospace'
+          }
+        },
+        tulpar: {
+          title: '☀ Tulpar (Açık)',
+          desc: 'Ferah gün ışığı zemini, yalın nokta ızgarası ve keskin çağdaş tipografiyle yüksek okunabilirlik.',
+          fonts: 'Inter + JetBrains Mono',
+          mapStyle: 'light',
+          swatches: ['#F8FAFC', '#FFFFFF', '#0F172A', '#2563EB'],
+          exportColors: {
+            bg: '#F8FAFC', card: '#FFFFFF', border: '#E2E8F0', text: '#0F172A',
+            sub: '#475569', muted: '#94A3B8', accent: '#2563EB', line: '#CBD5E1',
+            m: '#3B82F6', f: '#EC4899', fontDisplay: 'Inter, sans-serif', fontMono: 'monospace'
+          }
+        },
+        boru: {
+          title: '☾ Börü (Koyu)',
+          desc: 'Gece antrasiti yüzeyler, soğuk çelik vurgular ve yüksek kontrastlı çağdaş veri görünümü.',
+          fonts: 'Inter + JetBrains Mono',
+          mapStyle: 'dark',
+          swatches: ['#0E1015', '#161922', '#F3F4F6', '#60A5FA'],
+          exportColors: {
+            bg: '#0E1015', card: '#161922', border: '#262B38', text: '#F3F4F6',
+            sub: '#9CA3AF', muted: '#6B7280', accent: '#60A5FA', line: '#2F374A',
+            m: '#60A5FA', f: '#F472B6', fontDisplay: 'Inter, sans-serif', fontMono: 'monospace'
+          }
+        }
+      };
+
+      let app = null;
+      let auth = null;
+      let db = null;
+
+      try {
+        app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      } catch (err) {
+        console.error('Firebase başlatma hatası:', err);
+      }
+
+      const state = {
+        settings: {
+          familyTitle: 'İpekçi Ailesi',
+          familySubtitle: 'Dijital Soyağacı Arşivi',
+          focalId: ''
+        },
+        people: [],
+        theme: 'tugrul',
+        authRole: null,
+        activeView: 'tree',
+        selectedId: null,
+        mapFilters: { birth: true, death: true, grave: true },
+        scale: 0.86,
+        tx: 0,
+        ty: 0,
+        isDragging: false,
+        hasDragged: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragOriginTx: 0,
+        dragOriginTy: 0,
+        formSpouses: [],
+        formOccupations: [],
+        formSources: []
+      };
+
+      let layoutNodes = [];
+      let unlinkedBounds = null;
+      let leafletMap = null;
+      let leafletTileLayer = null;
+      let leafletMarkersLayer = null;
+      let confirmCallback = null;
+      let pickerMap = null;
+      let pickerTileLayer = null;
+      let pickerMarker = null;
+      let pickerTargetCoordsId = null;
+      let pickerSelectedLatLng = null;
+      let hasCenteredOnce = false;
+      let unsubSettings = null;
+      let unsubPeople = null;
+
+      /* ----------------------------------------------------------------------
+         FIREBASE BULUT SENKRONİZASYONU (Yalnızca Oturum Açılınca Başlar)
+         ---------------------------------------------------------------------- */
+      function stopCloudListeners() {
+        if (typeof unsubSettings === 'function') {
+          unsubSettings();
+          unsubSettings = null;
+        }
+        if (typeof unsubPeople === 'function') {
+          unsubPeople();
+          unsubPeople = null;
+        }
+      }
+
+      function startCloudListeners() {
+        if (!db) return;
+        stopCloudListeners();
+
+        unsubSettings = onSnapshot(
+          doc(db, 'settings', 'main'),
+          (snap) => {
+            if (snap.exists()) {
+              state.settings = Object.assign(state.settings, snap.data());
+              syncFamilyBranding();
+              if (state.authRole) {
+                renderTree();
+                populateAdminSettingsForm();
+              }
+            }
+          },
+          (err) => console.error('Ayarlar dinleme hatası:', err)
+        );
+
+        unsubPeople = onSnapshot(
+          collection(db, 'people'),
+          (snapshot) => {
+            state.people = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+            if (state.people.length > 0 && !state.settings.focalId) {
+              state.settings.focalId = state.people[0].id;
+            }
+            if (state.authRole) {
+              rebuildAll();
+              renderAdminPeopleList();
+              populateAdminSettingsForm();
+              if (!hasCenteredOnce && state.people.length > 0) {
+                centerTree(false);
+                hasCenteredOnce = true;
+              }
+            }
+          },
+          (err) => {
+            console.error('Kişiler dinleme hatası:', err);
+            showToast('Bulut verisi okunurken yetki hatası oluştu.');
+          }
+        );
+      }
+
+      function initAuthListener() {
+        if (!auth) return;
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            const role = (user.email || '').toLowerCase() === FAMILY_EMAIL ? 'family' : 'admin';
+            startCloudListeners();
+            if (state.authRole !== role) {
+              enterApp(role, true);
+            }
+          } else {
+            stopCloudListeners();
+            state.people = [];
+            if (state.authRole) {
+              state.authRole = null;
+              hasCenteredOnce = false;
+              closeDrawer();
+              document.getElementById('app-shell').classList.add('hidden');
+              document.getElementById('auth-overlay').classList.remove('hidden');
+            }
+          }
+        });
+      }
+
+      async function savePersonToCloud(person) {
+        if (!db) throw new Error('Veritabanı bağlantısı yok');
+        await setDoc(doc(db, 'people', person.id), person);
+      }
+
+      async function deletePersonFromCloud(personId) {
+        if (!db) throw new Error('Veritabanı bağlantısı yok');
+        await deleteDoc(doc(db, 'people', personId));
+      }
+
+      async function saveSettingsToCloud() {
+        if (!db) throw new Error('Veritabanı bağlantısı yok');
+        await setDoc(doc(db, 'settings', 'main'), state.settings, { merge: true });
+      }
+
+      /* ----------------------------------------------------------------------
+         YARDIMCI FONKSİYONLAR
+         ---------------------------------------------------------------------- */
+      function getPerson(id) {
+        return state.people.find((p) => p.id === id) || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeTR(str) {
+        return String(str || '')
+          .toLocaleLowerCase('tr-TR')
+          .trim()
+          .replace(/\s+/g, ' ');
+      }
+
+      function getInitials(name) {
+        const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr-TR');
+        return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR');
+      }
+
+      function splitFullName(fullName) {
+        const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length <= 1) return { given: parts[0] || 'İsimsiz', surname: '' };
+        const surname = parts.pop();
+        return { given: parts.join(' '), surname };
+      }
+
+      function extractYear(dateStr) {
+        const m = String(dateStr || '').match(/\d{4}/);
+        return m ? parseInt(m[0], 10) : null;
+      }
+
+      /**
+       * Doğum tarihini (YYYY-MM-DD, YYYY-MM veya YYYY) sayısal sıralama anahtarına çevirir.
+       * Vefat durumundan bağımsız olarak büyükten küçüğe (eski tarih -> küçük sayı) sıralar.
+       */
+      function getBirthSortKey(dateStr) {
+        const s = String(dateStr || '').trim();
+        const full = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (full) {
+          return parseInt(full[1], 10) * 10000 + parseInt(full[2], 10) * 100 + parseInt(full[3], 10);
+        }
+        const ym = s.match(/^(\d{4})-(\d{1,2})/);
+        if (ym) {
+          return parseInt(ym[1], 10) * 10000 + parseInt(ym[2], 10) * 100 + 99;
+        }
+        const y = extractYear(s);
+        if (y) return y * 10000 + 9999;
+        return 99999999;
+      }
+
+      function compareByBirthDate(a, b) {
+        const diff = getBirthSortKey(a?.birthDate) - getBirthSortKey(b?.birthDate);
+        if (diff !== 0) return diff;
+        return String(a?.fullName || '').localeCompare(String(b?.fullName || ''), 'tr');
+      }
+
+      function calculateAge(p) {
+        const bYear = extractYear(p.birthDate);
+        if (!bYear) return null;
+        const bMatch = String(p.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+        if (p.isAlive !== false) {
+          const now = new Date();
+          let age = now.getFullYear() - bYear;
+          if (bMatch) {
+            const bM = parseInt(bMatch[2], 10);
+            const bD = parseInt(bMatch[3], 10);
+            if (now.getMonth() + 1 < bM || (now.getMonth() + 1 === bM && now.getDate() < bD)) {
+              age -= 1;
+            }
+          }
+          return Math.max(0, age);
+        }
+
+        const dYear = extractYear(p.deathDate);
+        if (!dYear) return null;
+        let age = dYear - bYear;
+        const dMatch = String(p.deathDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (bMatch && dMatch) {
+          const bM = parseInt(bMatch[2], 10);
+          const bD = parseInt(bMatch[3], 10);
+          const dM = parseInt(dMatch[2], 10);
+          const dD = parseInt(dMatch[3], 10);
+          if (dM < bM || (dM === bM && dD < bD)) age -= 1;
+        }
+        return Math.max(0, age);
+      }
+
+      function formatYearRange(p) {
+        const by = extractYear(p.birthDate) || '?';
+        if (p.isAlive !== false) return `${by}`;
+        const dy = extractYear(p.deathDate) || '?';
+        return `${by}–${dy}`;
+      }
+
+      function formatPersonIdentity(p) {
+        if (!p) return '?';
+        const parts = [`${p.fullName} (${formatYearRange(p)})`];
+        const father = p.fatherId ? getPerson(p.fatherId) : null;
+        if (father) {
+          parts.push(`Baba: ${father.fullName}`);
+        } else if (p.birthPlace) {
+          parts.push(p.birthPlace.split(',')[0].trim());
+        }
+        if (p.nickname) parts.push(`“${p.nickname}”`);
+        return parts.join(' · ');
+      }
+
+      function parseCoords(str) {
+        if (!str) return null;
+        const m = String(str).match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const lat = parseFloat(m[1]);
+        const lng = parseFloat(m[2]);
+        if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+        return { lat, lng };
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.style.opacity = '0';
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      /* ----------------------------------------------------------------------
+         BAŞLIK, TEMA & OTURUM YÖNETİMİ
+         ---------------------------------------------------------------------- */
+      function syncFamilyBranding() {
+        const title = state.settings.familyTitle || 'İpekçi Ailesi';
+        const sub = state.settings.familySubtitle || 'Dijital Soyağacı Arşivi';
+        document.title = `${title} — Soyağacı`;
+        document.getElementById('auth-family-title').textContent = title;
+        document.getElementById('auth-family-subtitle').textContent = `${sub}. Devam etmek için ortak aile şifresini girin.`;
+        document.getElementById('header-family-title').textContent = title;
+        document.getElementById('header-family-subtitle').textContent = sub;
+      }
+
+      function setTheme(themeKey) {
+        if (!THEME_META[themeKey]) return;
+        state.theme = themeKey;
+        document.documentElement.setAttribute('data-theme', themeKey);
+
+        const authSel = document.getElementById('auth-theme-select');
+        const headSel = document.getElementById('header-theme-select');
+        if (authSel) authSel.value = themeKey;
+        if (headSel) headSel.value = themeKey;
+
+        const meta = THEME_META[themeKey];
+        document.getElementById('spec-title').textContent = meta.title;
+        document.getElementById('spec-desc').textContent = meta.desc;
+        document.getElementById('spec-fonts').textContent = meta.fonts;
+        const showBtnLabel = document.getElementById('btn-show-spec-label');
+        if (showBtnLabel) showBtnLabel.textContent = meta.title;
+
+        document.getElementById('spec-swatches').innerHTML = meta.swatches
+          .map(
+            (c) =>
+              `<span class="w-4 h-4 border inline-block" style="background-color:${c}; border-color: var(--border-strong); border-radius: var(--radius-btn);" title="${c}"></span>`
+          )
+          .join('');
+
+        if (leafletMap) updateMapTileLayer();
+      }
+
+      function showAuthError(msg) {
+        const el = document.getElementById('auth-error');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function clearAuthError() {
+        document.getElementById('auth-error').classList.add('hidden');
+      }
+
+      function enterApp(role, silent = false) {
+        state.authRole = role;
+        clearAuthError();
+        document.getElementById('auth-overlay').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+
+        const isAdmin = role === 'admin';
+        document.getElementById('btn-open-admin').classList.toggle('hidden', !isAdmin);
+        document.getElementById('btn-empty-add-first').classList.toggle('hidden', !isAdmin);
+
+        rebuildAll();
+        if (state.people.length > 0) {
+          centerTree(false);
+          hasCenteredOnce = true;
+        }
+        if (!silent) {
+          showToast(isAdmin ? 'Yönetici olarak giriş yapıldı.' : 'Aile arşivine hoş geldiniz.');
+        }
+      }
+
+      async function logoutApp() {
+        stopCloudListeners();
+        state.people = [];
+        if (auth && auth.currentUser) {
+          try { await signOut(auth); } catch (_) {}
+        }
+        state.authRole = null;
+        hasCenteredOnce = false;
+        closeDrawer();
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-overlay').classList.remove('hidden');
+        document.getElementById('input-family-pass').value = '';
+        document.getElementById('input-admin-pass').value = '';
+      }
+
+      /* ----------------------------------------------------------------------
+         SOYAĞACI YERLEŞİM MOTORU
+         - Odak kuşaktan (gen 0) YUKARIYA doğru her ebeveyn çifti kendi çocuğunun tam üstüne hizalanır (çaprazlaşma olmaz).
+         - Odak kuşaktan AŞAĞIYA doğru kardeşler doğum tarihine göre soldan sağa büyükten küçüğe dizilir ve kendi anne-babasına ortalanır.
+         ---------------------------------------------------------------------- */
+      function computeLayoutForFocal(targetFocalId) {
+        const nodes = [];
+        let unlinkedBox = null;
+        if (state.people.length === 0) return { nodes, unlinkedBox };
+
+        let focal = getPerson(targetFocalId) || getPerson(state.settings.focalId);
+        if (!focal || focal.showInTree === false) {
+          focal = state.people.find((p) => p.showInTree !== false) || state.people[0];
+        }
+
+        const genMap = new Map();
+        const queue = [{ id: focal.id, gen: 0 }];
+        genMap.set(focal.id, 0);
+
+        while (queue.length > 0) {
+          const { id, gen } = queue.shift();
+          const p = getPerson(id);
+          if (!p) continue;
+
+          [p.fatherId, p.motherId].forEach((pid) => {
+            const parent = pid ? getPerson(pid) : null;
+            if (parent && parent.showInTree !== false && !genMap.has(pid)) {
+              genMap.set(pid, gen - 1);
+              queue.push({ id: pid, gen: gen - 1 });
+            }
+          });
+
+          const children = state.people.filter((c) => c.fatherId === id || c.motherId === id);
+          children.forEach((c) => {
+            if (c.showInTree !== false && !genMap.has(c.id)) {
+              genMap.set(c.id, gen + 1);
+              queue.push({ id: c.id, gen: gen + 1 });
+            }
+            const otherId = c.fatherId === id ? c.motherId : c.fatherId;
+            const other = otherId ? getPerson(otherId) : null;
+            const isPrimaryOrOnly = !p.spouseIds?.length || p.spouseIds[0] === otherId;
+            if (other && isPrimaryOrOnly && other.showInTree !== false && !genMap.has(otherId)) {
+              genMap.set(otherId, gen);
+              queue.push({ id: otherId, gen });
+            }
+          });
+
+          if (Array.isArray(p.spouseIds) && p.spouseIds.length > 0) {
+            const firstSpouse = getPerson(p.spouseIds[0]);
+            if (firstSpouse && firstSpouse.showInTree !== false && !genMap.has(firstSpouse.id)) {
+              genMap.set(firstSpouse.id, gen);
+              queue.push({ id: firstSpouse.id, gen });
+            }
+          }
+        }
+
+        const rows = new Map();
+        genMap.forEach((gen, id) => {
+          if (!rows.has(gen)) rows.set(gen, []);
+          rows.get(gen).push(getPerson(id));
+        });
+
+        const sortedGens = Array.from(rows.keys()).sort((a, b) => a - b);
+        const ROW_GAP = 208;
+        const PAIR_GAP = 42;
+        const GROUP_GAP = 72;
+        const CENTER_X = 1600;
+        const BASE_Y = 900;
+
+        // Bir satırdaki kişileri 1. eşleriyle çift (unit) haline getirir
+        function buildUnitsForRow(gen) {
+          const list = rows.get(gen) || [];
+          const placed = new Set();
+          const units = [];
+
+          // Önce aynı kuşakta hem ebeveyni hem çocuğu olan veya doğum tarihi büyük olanları işle
+          const sortedList = [...list].sort(compareByBirthDate);
+
+          sortedList.forEach((p) => {
+            if (placed.has(p.id)) return;
+            placed.add(p.id);
+            const members = [p];
+
+            // 1. eşini (yoksa ortak çocuğu olduğu kişiyi) yanına al
+            let spouseId = Array.isArray(p.spouseIds) ? p.spouseIds[0] : null;
+            if (!spouseId) {
+              const sharedChild = state.people.find(
+                (c) => (c.fatherId === p.id && c.motherId) || (c.motherId === p.id && c.fatherId)
+              );
+              if (sharedChild) {
+                spouseId = sharedChild.fatherId === p.id ? sharedChild.motherId : sharedChild.fatherId;
+              }
+            }
+
+            if (spouseId && !placed.has(spouseId) && genMap.get(spouseId) === gen) {
+              const sp = getPerson(spouseId);
+              if (sp) {
+                placed.add(sp.id);
+                members.push(sp);
+              }
+            }
+
+            // Çift içi sıralama: gen >= 0 ise kan bağı (üst kuşakta ebeveyni) olan sola; değilse standart olarak Erkek sola Kadın sağa
+            if (members.length === 2) {
+              const m0HasP =
+                (members[0].fatherId && genMap.has(members[0].fatherId)) ||
+                (members[0].motherId && genMap.has(members[0].motherId));
+              const m1HasP =
+                (members[1].fatherId && genMap.has(members[1].fatherId)) ||
+                (members[1].motherId && genMap.has(members[1].motherId));
+
+              if (gen >= 0 && !m0HasP && m1HasP) {
+                members.reverse();
+              } else if ((gen < 0 || m0HasP === m1HasP) && members[0].gender === 'F' && members[1].gender === 'M') {
+                members.reverse();
+              }
+            }
+
+            const width = members.length * CARD_W + (members.length > 1 ? PAIR_GAP : 0);
+            const primary =
+              members.find(
+                (m) =>
+                  (m.fatherId && genMap.has(m.fatherId)) ||
+                  (m.motherId && genMap.has(m.motherId))
+              ) || members[0];
+            const parentKey =
+              primary.fatherId || primary.motherId
+                ? `${primary.fatherId && genMap.has(primary.fatherId) ? primary.fatherId : ''}|${primary.motherId && genMap.has(primary.motherId) ? primary.motherId : ''}`
+                : '';
+
+            units.push({
+              members,
+              primary,
+              parentKey: parentKey === '|' ? '' : parentKey,
+              width
+            });
+          });
+
+          return units;
+        }
+
+        const placedPos = new Map();
+
+        function commitBlocks(blocks, gen) {
+          if (blocks.length === 0) return;
+
+          // Blokların başlangıç X'ini kendi hedeflerine ortala
+          blocks.forEach((b) => {
+            b.width =
+              b.units.reduce((acc, u) => acc + u.width, 0) +
+              Math.max(0, b.units.length - 1) * GROUP_GAP;
+            b.startX = b.targetCenter - b.width / 2;
+          });
+
+          // Çakışmaları soldan sağa aç
+          for (let i = 1; i < blocks.length; i++) {
+            const prevEnd = blocks[i - 1].startX + blocks[i - 1].width + GROUP_GAP;
+            if (blocks[i].startX < prevEnd) {
+              blocks[i].startX = prevEnd;
+            }
+          }
+
+          // Simetrik ortalama: açılma sonucu sağa kayan satırı hedef ağırlık merkezine geri çek
+          const desiredMid =
+            blocks.reduce((sum, b) => sum + b.targetCenter, 0) / blocks.length;
+          const actualLeft = blocks[0].startX;
+          const actualRight = blocks[blocks.length - 1].startX + blocks[blocks.length - 1].width;
+          const actualMid = (actualLeft + actualRight) / 2;
+          const delta = desiredMid - actualMid;
+          blocks.forEach((b) => {
+            b.startX += delta;
+          });
+
+          const y = BASE_Y + gen * ROW_GAP;
+          blocks.forEach((b) => {
+            let cursorX = b.startX;
+            b.units.forEach((u) => {
+              u.members.forEach((person, idx) => {
+                nodes.push({
+                  id: person.id,
+                  person,
+                  gen,
+                  x: cursorX,
+                  y,
+                  isFocal: person.id === focal.id,
+                  isUnlinked: false
+                });
+                placedPos.set(person.id, { x: cursorX, y });
+                cursorX += CARD_W + (idx < u.members.length - 1 ? PAIR_GAP : 0);
+              });
+              cursorX += GROUP_GAP;
+            });
+          });
+        }
+
+        function getParentCenterX(person) {
+          const fPos = person.fatherId ? placedPos.get(person.fatherId) : null;
+          const mPos = person.motherId ? placedPos.get(person.motherId) : null;
+          if (!fPos && !mPos) return null;
+          if (fPos && mPos && fPos.y === mPos.y) {
+            const left = fPos.x < mPos.x ? fPos : mPos;
+            const right = fPos.x < mPos.x ? mPos : fPos;
+            if (Math.abs(right.x - (left.x + CARD_W)) <= 80) {
+              return (left.x + CARD_W + right.x) / 2;
+            }
+          }
+          const single = fPos || mPos;
+          return single.x + CARD_W / 2;
+        }
+
+        // 1) ODAK KUŞAK (gen = 0): Kardeşleri doğum tarihine göre soldan sağa büyükten küçüğe diz
+        if (rows.has(0)) {
+          const units0 = buildUnitsForRow(0);
+          units0.sort((a, b) => {
+            if (a.parentKey !== b.parentKey) {
+              if (!a.parentKey) return 1;
+              if (!b.parentKey) return -1;
+              return a.parentKey.localeCompare(b.parentKey);
+            }
+            return compareByBirthDate(a.primary, b.primary);
+          });
+          commitBlocks([{ targetCenter: CENTER_X, units: units0 }], 0);
+        }
+
+        // 2) ÜST KUŞAKLAR (gen = -1, -2, -3...): Aşağıdan yukarıya, her ebeveyn kendi çocuğunun tam üstüne!
+        const upGens = sortedGens.filter((g) => g < 0).sort((a, b) => b - a);
+        upGens.forEach((gen) => {
+          const units = buildUnitsForRow(gen);
+
+          // Her birimin alt kuşaktaki (gen + 1) çocuklarının merkez X ortalamasını hesapla
+          units.forEach((u) => {
+            const memberIds = new Set(u.members.map((m) => m.id));
+            const childCenters = [];
+            state.people.forEach((c) => {
+              if (
+                genMap.get(c.id) === gen + 1 &&
+                placedPos.has(c.id) &&
+                (memberIds.has(c.fatherId) || memberIds.has(c.motherId))
+              ) {
+                childCenters.push(placedPos.get(c.id).x + CARD_W / 2);
+              }
+            });
+            u.childCenterX =
+              childCenters.length > 0
+                ? childCenters.reduce((s, v) => s + v, 0) / childCenters.length
+                : null;
+          });
+
+          // Alt kuşakta çocuğu olmayan amca/hala/dayı/teyze varsa, aynı ebeveyne sahip kardeşinin yanına bağla
+          units.forEach((u) => {
+            if (u.childCenterX === null && u.parentKey) {
+              const sib = units.find((o) => o !== u && o.parentKey === u.parentKey && o.childCenterX !== null);
+              if (sib) u.childCenterX = sib.childCenterX + 0.1;
+            }
+          });
+
+          units.sort((a, b) => {
+            const ac = a.childCenterX !== null ? a.childCenterX : Number.POSITIVE_INFINITY;
+            const bc = b.childCenterX !== null ? b.childCenterX : Number.POSITIVE_INFINITY;
+            if (Math.abs(ac - bc) > 0.5) return ac - bc;
+            return compareByBirthDate(a.primary, b.primary);
+          });
+
+          const blocks = units.map((u) => ({
+            targetCenter: u.childCenterX !== null ? u.childCenterX : CENTER_X,
+            units: [u]
+          }));
+
+          commitBlocks(blocks, gen);
+        });
+
+        // 3) ALT KUŞAKLAR (gen = 1, 2, 3...): Yukarıdan aşağıya, her kardeş grubu kendi anne-babasının tam ortasına!
+        const downGens = sortedGens.filter((g) => g > 0).sort((a, b) => a - b);
+        downGens.forEach((gen) => {
+          const units = buildUnitsForRow(gen);
+
+          units.forEach((u) => {
+            u.parentCenterX = getParentCenterX(u.primary);
+          });
+
+          units.sort((a, b) => {
+            const ac = a.parentCenterX !== null ? a.parentCenterX : Number.POSITIVE_INFINITY;
+            const bc = b.parentCenterX !== null ? b.parentCenterX : Number.POSITIVE_INFINITY;
+            if (Math.abs(ac - bc) > 0.5) return ac - bc;
+            return compareByBirthDate(a.primary, b.primary);
+          });
+
+          const blocks = [];
+          units.forEach((u) => {
+            const last = blocks[blocks.length - 1];
+            if (last && u.parentKey && last.parentKey === u.parentKey) {
+              last.units.push(u);
+            } else {
+              blocks.push({
+                parentKey: u.parentKey,
+                targetCenter: u.parentCenterX !== null ? u.parentCenterX : CENTER_X,
+                units: [u]
+              });
+            }
+          });
+
+          commitBlocks(blocks, gen);
+        });
+
+        const unlinked = state.people
+          .filter((p) => p.showInTree !== false && !genMap.has(p.id))
+          .sort(compareByBirthDate);
+
+        if (unlinked.length > 0) {
+          const maxRight = nodes.length ? Math.max(...nodes.map((n) => n.x + CARD_W)) : CENTER_X;
+          const startX = maxRight + 130;
+          const startY = BASE_Y - 60;
+          const cols = Math.min(2, unlinked.length);
+
+          unlinked.forEach((p, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            nodes.push({
+              id: p.id,
+              person: p,
+              gen: 0,
+              x: startX + col * (CARD_W + 24),
+              y: startY + row * (CARD_H + 24),
+              isFocal: false,
+              isUnlinked: true
+            });
+          });
+
+          const rowCount = Math.ceil(unlinked.length / cols);
+          unlinkedBox = {
+            x: startX - 24,
+            y: startY - 46,
+            w: cols * CARD_W + (cols - 1) * 24 + 48,
+            h: rowCount * CARD_H + (rowCount - 1) * 24 + 70
+          };
+        }
+
+        if (nodes.length > 0) {
+          const minX = Math.min(...nodes.map((n) => n.x));
+          const minY = Math.min(...nodes.map((n) => n.y));
+          const shiftX = minX < 120 ? 120 - minX : 0;
+          const shiftY = minY < 120 ? 120 - minY : 0;
+          if (shiftX || shiftY) {
+            nodes.forEach((n) => {
+              n.x += shiftX;
+              n.y += shiftY;
+            });
+            if (unlinkedBox) {
+              unlinkedBox.x += shiftX;
+              unlinkedBox.y += shiftY;
+            }
+          }
+        }
+
+        return { nodes, unlinkedBox };
+      }
+
+      function renderTree() {
+        const res = computeLayoutForFocal(state.settings.focalId);
+        layoutNodes = res.nodes;
+        unlinkedBounds = res.unlinkedBox;
+
+        const emptyEl = document.getElementById('empty-tree-state');
+        const svgEl = document.getElementById('tree-svg');
+        const nodesEl = document.getElementById('tree-nodes');
+        const unlinkedBox = document.getElementById('tree-unlinked-box');
+
+        svgEl.innerHTML = '';
+        nodesEl.innerHTML = '';
+
+        if (layoutNodes.length === 0) {
+          emptyEl.classList.remove('hidden');
+          unlinkedBox.classList.add('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        if (unlinkedBounds) {
+          unlinkedBox.classList.remove('hidden');
+          unlinkedBox.style.left = `${unlinkedBounds.x}px`;
+          unlinkedBox.style.top = `${unlinkedBounds.y}px`;
+          unlinkedBox.style.width = `${unlinkedBounds.w}px`;
+          unlinkedBox.style.height = `${unlinkedBounds.h}px`;
+          unlinkedBox.innerHTML = `
+            <span class="font-mono-theme text-[10px] uppercase tracking-widest px-2 py-0.5 absolute top-3 left-4" style="color: var(--text-muted);">
+              Bağlantısız Kişiler
+            </span>
+          `;
+        } else {
+          unlinkedBox.classList.add('hidden');
+        }
+
+        const nodeMap = new Map(layoutNodes.map((n) => [n.id, n]));
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const drawnSpousePairs = new Set();
+
+        const familyGroups = new Map();
+        layoutNodes.forEach((n) => {
+          if (n.isUnlinked) return;
+          const fNode = n.person.fatherId ? nodeMap.get(n.person.fatherId) : null;
+          const mNode = n.person.motherId ? nodeMap.get(n.person.motherId) : null;
+          if (!fNode && !mNode) return;
+          const key = `${fNode ? fNode.id : ''}|${mNode ? mNode.id : ''}`;
+          if (!familyGroups.has(key)) familyGroups.set(key, { fNode, mNode, children: [] });
+          familyGroups.get(key).children.push(n);
+        });
+
+        // Aynı iki kuşak arasındaki yatay hatlar çakışırsa ayrı şeritlere (lane) ayır
+        const rowLaneTracker = new Map();
+
+        familyGroups.forEach(({ fNode, mNode, children }) => {
+          const isGroupActive =
+            state.selectedId &&
+            ((fNode && fNode.id === state.selectedId) ||
+              (mNode && mNode.id === state.selectedId) ||
+              children.some((c) => c.id === state.selectedId));
+
+          let originX, originY;
+          const canPairParents =
+            fNode &&
+            mNode &&
+            fNode.y === mNode.y &&
+            Math.abs(Math.max(fNode.x, mNode.x) - (Math.min(fNode.x, mNode.x) + CARD_W)) <= 80;
+
+          if (canPairParents) {
+            const pairKey = [fNode.id, mNode.id].sort().join('|');
+            drawnSpousePairs.add(pairKey);
+
+            const left = fNode.x < mNode.x ? fNode : mNode;
+            const right = fNode.x < mNode.x ? mNode : fNode;
+            const yMid = left.y + CARD_H / 2;
+            const xStart = left.x + CARD_W;
+            const xEnd = right.x;
+            originX = (xStart + xEnd) / 2;
+            originY = yMid;
+
+            const spLine = document.createElementNS(svgNS, 'path');
+            spLine.setAttribute('d', `M ${xStart} ${yMid} L ${xEnd} ${yMid}`);
+            spLine.setAttribute('class', `tree-line ${isGroupActive ? 'active' : ''}`);
+            svgEl.appendChild(spLine);
+
+            const dot = document.createElementNS(svgNS, 'circle');
+            dot.setAttribute('cx', originX);
+            dot.setAttribute('cy', originY);
+            dot.setAttribute('r', 4);
+            dot.setAttribute('class', `marriage-dot ${isGroupActive ? 'active' : ''}`);
+            svgEl.appendChild(dot);
+          } else {
+            const single = fNode || mNode;
+            originX = single.x + CARD_W / 2;
+            originY = single.y + CARD_H;
+          }
+
+          const parentBottom = (fNode || mNode).y + CARD_H;
+          const childTop = Math.min(...children.map((c) => c.y));
+          const cXs = children.map((c) => c.x + CARD_W / 2);
+          const minX = Math.min(originX, ...cXs);
+          const maxX = Math.max(originX, ...cXs);
+
+          const rowKey = `${Math.round(parentBottom)}_${Math.round(childTop)}`;
+          if (!rowLaneTracker.has(rowKey)) rowLaneTracker.set(rowKey, []);
+          const lanes = rowLaneTracker.get(rowKey);
+          let laneIdx = 0;
+          if (maxX - minX > 0.5) {
+            while (
+              lanes[laneIdx] &&
+              lanes[laneIdx].some((seg) => !(maxX + 12 < seg.minX || minX - 12 > seg.maxX))
+            ) {
+              laneIdx++;
+            }
+            if (!lanes[laneIdx]) lanes[laneIdx] = [];
+            lanes[laneIdx].push({ minX, maxX });
+          }
+
+          const laneShift = laneIdx === 0 ? 0 : (laneIdx % 2 === 1 ? 1 : -1) * Math.ceil(laneIdx / 2) * 11;
+          const busY = parentBottom + (childTop - parentBottom) / 2 + laneShift;
+
+          const stem = document.createElementNS(svgNS, 'path');
+          stem.setAttribute('d', `M ${originX} ${originY} L ${originX} ${busY}`);
+          stem.setAttribute('class', `tree-line ${isGroupActive ? 'active' : ''}`);
+          svgEl.appendChild(stem);
+
+          if (maxX - minX > 0.5) {
+            const bus = document.createElementNS(svgNS, 'path');
+            bus.setAttribute('d', `M ${minX} ${busY} L ${maxX} ${busY}`);
+            const busActive =
+              state.selectedId &&
+              ((fNode && fNode.id === state.selectedId) || (mNode && mNode.id === state.selectedId));
+            bus.setAttribute('class', `tree-line ${busActive ? 'active' : ''}`);
+            svgEl.appendChild(bus);
+          }
+
+          children.forEach((c) => {
+            const cx = c.x + CARD_W / 2;
+            const cActive =
+              state.selectedId &&
+              (state.selectedId === c.id ||
+                (fNode && fNode.id === state.selectedId) ||
+                (mNode && mNode.id === state.selectedId));
+
+            if (state.selectedId === c.id && Math.abs(cx - originX) > 0.5) {
+              const seg = document.createElementNS(svgNS, 'path');
+              seg.setAttribute('d', `M ${originX} ${busY} L ${cx} ${busY}`);
+              seg.setAttribute('class', 'tree-line active');
+              svgEl.appendChild(seg);
+            }
+
+            const drop = document.createElementNS(svgNS, 'path');
+            drop.setAttribute('d', `M ${cx} ${busY} L ${cx} ${c.y}`);
+            drop.setAttribute('class', `tree-line ${cActive ? 'active' : ''}`);
+            svgEl.appendChild(drop);
+          });
+        });
+
+        layoutNodes.forEach((node) => {
+          if (node.isUnlinked || !Array.isArray(node.person.spouseIds) || !node.person.spouseIds.length) return;
+          const sid = node.person.spouseIds[0];
+          const spNode = nodeMap.get(sid);
+          if (!spNode || spNode.isUnlinked || spNode.gen !== node.gen || spNode.y !== node.y) return;
+
+          const left = node.x < spNode.x ? node : spNode;
+          const right = node.x < spNode.x ? spNode : node;
+          if (Math.abs(right.x - (left.x + CARD_W)) > 80) return;
+
+          const pairKey = [node.id, spNode.id].sort().join('|');
+          if (drawnSpousePairs.has(pairKey)) return;
+          drawnSpousePairs.add(pairKey);
+
+          const yMid = left.y + CARD_H / 2;
+          const xStart = left.x + CARD_W;
+          const xEnd = right.x;
+          const active = state.selectedId && (state.selectedId === left.id || state.selectedId === right.id);
+
+          const line = document.createElementNS(svgNS, 'path');
+          line.setAttribute('d', `M ${xStart} ${yMid} L ${xEnd} ${yMid}`);
+          line.setAttribute('class', `tree-line spouse-dashed ${active ? 'active' : ''}`);
+          svgEl.appendChild(line);
+
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', (xStart + xEnd) / 2);
+          dot.setAttribute('cy', yMid);
+          dot.setAttribute('r', 3.5);
+          dot.setAttribute('class', `marriage-dot ${active ? 'active' : ''}`);
+          svgEl.appendChild(dot);
+        });
+
+        layoutNodes.forEach((node) => {
+          const p = node.person;
+          const card = document.createElement('div');
+          card.className = `person-card p-3 flex items-center gap-3 ${node.isFocal ? 'focal' : ''} ${
+            state.selectedId === p.id ? 'selected' : ''
+          }`;
+          card.style.left = `${node.x}px`;
+          card.style.top = `${node.y}px`;
+
+          const age = calculateAge(p);
+          const bYear = extractYear(p.birthDate) || '?';
+          const dYear = extractYear(p.deathDate) || '?';
+          const dateLine =
+            p.isAlive !== false
+              ? `${bYear}${age !== null ? ` (${age} yaş)` : ''}`
+              : `${bYear} — ${dYear}${age !== null ? ` (${age})` : ''}`;
+
+          const bCity = p.birthPlace ? p.birthPlace.split(',')[0].trim() : '';
+          const dCity = p.isAlive === false && p.deathPlace ? p.deathPlace.split(',')[0].trim() : '';
+          const placeLine = dCity && dCity !== bCity ? `${bCity || '?'} → ${dCity}` : bCity || 'Yer bilinmiyor';
+
+          const { given, surname } = splitFullName(p.fullName);
+          const safeGiven = escapeHtml(given);
+          const safeSurname = escapeHtml(surname);
+          const safeNick = escapeHtml(p.nickname);
+          const safePlace = escapeHtml(placeLine);
+
+          const avatarHtml = p.photoUrl
+            ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.fullName)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentNode.textContent='${escapeHtml(getInitials(p.fullName))}'" />`
+            : escapeHtml(getInitials(p.fullName));
+
+          card.innerHTML = `
+            <div class="gender-bar ${p.gender === 'F' ? 'gender-F' : 'gender-M'}"></div>
+            <div class="card-avatar w-12 h-12 shrink-0 flex items-center justify-center text-sm font-bold">
+              ${avatarHtml}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="card-name truncate">${safeGiven}</div>
+              ${safeSurname ? `<div class="card-name truncate">${safeSurname}</div>` : ''}
+              ${p.nickname ? `<div class="text-[10.5px] italic truncate mt-0.5" style="color: var(--accent);">“${safeNick}”</div>` : ''}
+              <div class="font-mono-theme text-[10.5px] mt-1" style="color: var(--text-secondary);">${dateLine}</div>
+              <div class="font-mono-theme text-[10px] truncate mt-0.5" style="color: var(--text-muted);">${safePlace}</div>
+            </div>
+          `;
+
+          card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.hasDragged) return;
+            openDrawer(p.id);
+          });
+
+          nodesEl.appendChild(card);
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         PAN & ZOOM MOTORU
+         ---------------------------------------------------------------------- */
+      function applyTransform(animate = false) {
+        const world = document.getElementById('tree-world');
+        world.style.transition = animate ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+        world.style.transform = `translate3d(${state.tx}px, ${state.ty}px, 0) scale(${state.scale})`;
+        document.getElementById('zoom-level').textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function centerTree(animate = false) {
+        const vp = document.getElementById('tree-viewport');
+        const focalNode = layoutNodes.find((n) => n.isFocal) || layoutNodes[0];
+        if (!focalNode) return;
+        state.scale = vp.clientWidth < 640 ? 0.62 : 0.86;
+        state.tx = vp.clientWidth / 2 - (focalNode.x + CARD_W / 2) * state.scale;
+        state.ty = vp.clientHeight * 0.56 - (focalNode.y + CARD_H / 2) * state.scale;
+        applyTransform(animate);
+      }
+
+      function centerOnNode(personId) {
+        const vp = document.getElementById('tree-viewport');
+        const target = layoutNodes.find((n) => n.id === personId);
+        if (!target) return;
+        const drawerOffset = vp.clientWidth >= 640 ? 210 : 0;
+        state.scale = Math.max(state.scale, 0.86);
+        state.tx = (vp.clientWidth - drawerOffset) / 2 - (target.x + CARD_W / 2) * state.scale;
+        state.ty = vp.clientHeight / 2 - (target.y + CARD_H / 2) * state.scale;
+        applyTransform(true);
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const vp = document.getElementById('tree-viewport');
+        const prev = state.scale;
+        const next = Math.max(0.32, Math.min(2.0, prev * factor));
+        if (next === prev) return;
+        const rect = vp.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        state.tx = x - ((x - state.tx) / prev) * next;
+        state.ty = y - ((y - state.ty) / prev) * next;
+        state.scale = next;
+        applyTransform(false);
+      }
+
+      /* ----------------------------------------------------------------------
+         DETAY ÇEKMECESİ
+         ---------------------------------------------------------------------- */
+      function buildMapButtons(coordsStr) {
+        const c = parseCoords(coordsStr);
+        if (!c) return '';
+        const googleUrl = `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
+        const yandexUrl = `https://yandex.com.tr/harita/?pt=${c.lng},${c.lat}&z=16&l=map`;
+        const appleUrl = `https://maps.apple.com/?ll=${c.lat},${c.lng}&q=Konum`;
+
+        return `
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <a href="${googleUrl}" target="_blank" rel="noopener" class="ctrl-btn px-2 py-1 font-mono-theme text-[10px] inline-block">Google</a>
+            <a href="${yandexUrl}" target="_blank" rel="noopener" class="ctrl-btn px-2 py-1 font-mono-theme text-[10px] inline-block">Yandex</a>
+            <a href="${appleUrl}" target="_blank" rel="noopener" class="ctrl-btn px-2 py-1 font-mono-theme text-[10px] inline-block">Apple</a>
+          </div>
+        `;
+      }
+
+      function openDrawer(personId) {
+        const p = getPerson(personId);
+        if (!p) return;
+        state.selectedId = personId;
+        renderTree();
+
+        const isAdmin = state.authRole === 'admin';
+        document.getElementById('drawer-edit-btn').classList.toggle('hidden', !isAdmin);
+        document.getElementById('drawer-delete-btn').classList.toggle('hidden', !isAdmin);
+        document.getElementById('drawer-role-badge').textContent =
+          p.id === state.settings.focalId ? 'ODAK KİŞİ' : p.isAlive !== false ? 'HAYATTA' : 'RAHMETLİ';
+
+        const age = calculateAge(p);
+        const father = p.fatherId ? getPerson(p.fatherId) : null;
+        const mother = p.motherId ? getPerson(p.motherId) : null;
+        const spouses = (p.spouseIds || []).map(getPerson).filter(Boolean);
+        const children = state.people
+          .filter((c) => c.fatherId === p.id || c.motherId === p.id)
+          .sort(compareByBirthDate);
+        const siblings = state.people
+          .filter(
+            (s) =>
+              s.id !== p.id &&
+              ((p.fatherId && s.fatherId === p.fatherId) || (p.motherId && s.motherId === p.motherId))
+          )
+          .sort(compareByBirthDate);
+
+        const relChip = (target, label) => {
+          if (!target) {
+            return `
+              <div class="px-3 py-2 border text-xs flex items-center justify-between opacity-70" style="border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+                <span class="font-mono-theme text-[11px]" style="color: var(--text-muted);">${label}: ?</span>
+              </div>
+            `;
+          }
+          return `
+            <button type="button" data-jump-person="${target.id}" class="rel-chip w-full px-3 py-2 text-left flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-display text-sm font-bold truncate">${escapeHtml(target.fullName)}</div>
+                <div class="font-mono-theme text-[10px] truncate" style="color: var(--text-muted);">
+                  ${label} · ${formatYearRange(target)}
+                </div>
+              </div>
+              <span style="color: var(--accent);">→</span>
+            </button>
+          `;
+        };
+
+        const avatarHtml = p.photoUrl
+          ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.fullName)}" class="w-full h-full object-cover" />`
+          : escapeHtml(getInitials(p.fullName));
+
+        const occHtml =
+          Array.isArray(p.occupations) && p.occupations.length
+            ? `
+              <div class="pt-4 border-t" style="border-color: var(--border-subtle);">
+                <h3 class="font-mono-theme text-[10px] uppercase tracking-widest mb-2" style="color: var(--text-muted);">Meslek &amp; Uğraşlar (Kronolojik)</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  ${p.occupations
+                    .map(
+                      (o, i) =>
+                        `<span class="px-2.5 py-1 text-xs border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">${i + 1}. ${escapeHtml(o)}</span>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            : '';
+
+        const bioHtml = p.bio
+          ? `
+              <div class="pt-4 border-t" style="border-color: var(--border-subtle);">
+                <h3 class="font-mono-theme text-[10px] uppercase tracking-widest mb-2" style="color: var(--text-muted);">Biyografi &amp; Hikâyeler</h3>
+                <p class="text-sm leading-relaxed whitespace-pre-line" style="color: var(--text-secondary);">${escapeHtml(p.bio)}</p>
+              </div>
+            `
+            : '';
+
+        const sourcesHtml =
+          Array.isArray(p.sources) && p.sources.length
+            ? `
+              <div class="pt-4 border-t" style="border-color: var(--border-subtle);">
+                <h3 class="font-mono-theme text-[9.5px] uppercase tracking-widest mb-2" style="color: var(--text-muted);">Kaynakça &amp; Dipnotlar</h3>
+                <ul class="space-y-1">
+                  ${p.sources
+                    .map(
+                      (s) =>
+                        `<li class="font-mono-theme text-[10.5px] leading-relaxed" style="color: var(--text-muted);"><strong style="color: var(--text-secondary);">${escapeHtml(s.field || 'Genel')}:</strong> ${escapeHtml(s.note)}</li>`
+                    )
+                    .join('')}
+                </ul>
+              </div>
+            `
+            : '';
+
+        document.getElementById('drawer-body').innerHTML = `
+          <div class="flex items-start gap-4">
+            <div class="w-16 h-16 shrink-0 border flex items-center justify-center font-display text-2xl font-bold overflow-hidden" style="background-color: var(--accent-soft); color: var(--accent); border-color: var(--accent); border-radius: var(--radius-avatar);">
+              ${avatarHtml}
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="font-display text-2xl sm:text-3xl font-bold leading-tight">${escapeHtml(p.fullName)}</h2>
+              ${p.maidenName ? `<p class="font-mono-theme text-[11px] mt-0.5" style="color: var(--text-muted);">Önceki Soyadı / Aile Adı: ${escapeHtml(p.maidenName)}</p>` : ''}
+              ${p.nickname ? `<p class="text-xs italic mt-1" style="color: var(--accent);">“${escapeHtml(p.nickname)}”</p>` : ''}
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t" style="border-color: var(--border-subtle);">
+            <div class="p-3 border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+              <div class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Doğum</div>
+              <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(p.birthDate || '?')} ${p.isAlive !== false && age !== null ? `(${age} yaş)` : ''}</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-secondary);">${escapeHtml(p.birthPlace || 'Yer bilinmiyor')}</div>
+              ${buildMapButtons(p.birthCoords)}
+            </div>
+
+            ${
+              p.isAlive === false
+                ? `
+                  <div class="p-3 border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+                    <div class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Vefat</div>
+                    <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(p.deathDate || '?')} ${age !== null ? `(Vefat yaşı: ${age})` : ''}</div>
+                    <div class="text-xs mt-0.5" style="color: var(--text-secondary);">${escapeHtml(p.deathPlace || 'Yer bilinmiyor')}</div>
+                    ${buildMapButtons(p.deathCoords)}
+                  </div>
+                  ${
+                    p.gravePlace || p.graveCoords
+                      ? `
+                        <div class="p-3 border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+                          <div class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Mezar Yeri</div>
+                          <div class="text-xs font-medium mt-1">${escapeHtml(p.gravePlace || 'Konum kayıtlı')}</div>
+                          ${buildMapButtons(p.graveCoords)}
+                        </div>
+                      `
+                      : ''
+                  }
+                `
+                : ''
+            }
+          </div>
+
+          ${occHtml}
+          ${bioHtml}
+
+          <div class="pt-4 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--text-muted);">Aile Bağları</h3>
+            ${relChip(father, 'Babası')}
+            ${relChip(mother, 'Annesi')}
+            ${spouses.map((sp, i) => relChip(sp, spouses.length > 1 ? `${i + 1}. Eşi` : 'Eşi')).join('')}
+            ${siblings.map((sb) => relChip(sb, 'Kardeşi')).join('')}
+            ${children.map((ch) => relChip(ch, 'Çocuğu')).join('')}
+          </div>
+
+          ${sourcesHtml}
+        `;
+
+        document.getElementById('drawer-body').querySelectorAll('[data-jump-person]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tid = btn.dataset.jumpPerson;
+            openDrawer(tid);
+            if (state.activeView === 'tree') centerOnNode(tid);
+          });
+        });
+
+        const drawer = document.getElementById('detail-drawer');
+        drawer.classList.remove('closed');
+        drawer.classList.add('open');
+      }
+
+      function closeDrawer() {
+        state.selectedId = null;
+        const drawer = document.getElementById('detail-drawer');
+        drawer.classList.remove('open');
+        drawer.classList.add('closed');
+        renderTree();
+      }
+
+      /* ----------------------------------------------------------------------
+         HARİTA GÖRÜNÜMÜ (OpenStreetMap — API Anahtarsız) & KONUM SEÇİCİ
+         ---------------------------------------------------------------------- */
+      function getSkyIcon(type) {
+        const configs = {
+          birth: {
+            bg: '#D97706',
+            svg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`
+          },
+          death: {
+            bg: '#475569',
+            svg: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+          },
+          grave: {
+            bg: '#8C4A32',
+            svg: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-1.8 1.2-3 2.8-3 5v11h6V8c0-2.2-1.2-3.8-3-5z"/><path d="M6 19h12"/><path d="M10.5 10h3M10.5 13h3"/></svg>`
+          }
+        };
+        const cfg = configs[type];
+        return L.divIcon({
+          className: '',
+          html: `<div class="custom-map-pin" style="background-color:${cfg.bg};">${cfg.svg}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -18]
+        });
+      }
+
+      function initMapIfNeeded() {
+        if (leafletMap) return;
+        leafletMap = L.map('leaflet-map', { zoomControl: true }).setView([39.9, 34.5], 6);
+        leafletMarkersLayer = L.layerGroup().addTo(leafletMap);
+        updateMapTileLayer();
+      }
+
+      function updateMapTileLayer() {
+        if (!leafletMap) return;
+        const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        if (leafletTileLayer) leafletMap.removeLayer(leafletTileLayer);
+        leafletTileLayer = L.tileLayer(tileUrl, {
+          attribution: '&copy; OpenStreetMap katkıda bulunanlar',
+          maxZoom: 19
+        }).addTo(leafletMap);
+      }
+
+      function renderMapMarkers() {
+        if (!leafletMap || !leafletMarkersLayer) return;
+        leafletMarkersLayer.clearLayers();
+
+        const groups = new Map();
+        const addPin = (type, coordsStr, placeLabel, person) => {
+          if (!state.mapFilters[type]) return;
+          const c = parseCoords(coordsStr);
+          if (!c) return;
+          const key = `${type}|${c.lat.toFixed(3)}|${c.lng.toFixed(3)}`;
+          if (!groups.has(key)) {
+            groups.set(key, { type, lat: c.lat, lng: c.lng, place: placeLabel, items: [] });
+          }
+          groups.get(key).items.push(person);
+        };
+
+        state.people.forEach((p) => {
+          addPin('birth', p.birthCoords, p.birthPlace || 'Doğum Yeri', p);
+          if (p.isAlive === false) {
+            addPin('death', p.deathCoords, p.deathPlace || 'Vefat Yeri', p);
+            addPin('grave', p.graveCoords, p.gravePlace || 'Mezar Yeri', p);
+          }
+        });
+
+        const typeTitle = { birth: 'Doğum', death: 'Vefat', grave: 'Mezar' };
+        groups.forEach((g) => {
+          const marker = L.marker([g.lat, g.lng], { icon: getSkyIcon(g.type) });
+          const listHtml = g.items
+            .map(
+              (p) =>
+                `<button type="button" onclick="window.__openFromMap('${p.id}')" class="block w-full text-left py-1 text-xs font-medium hover:underline cursor-pointer" style="color: var(--accent);">${escapeHtml(p.fullName)} (${formatYearRange(p)})</button>`
+            )
+            .join('');
+          marker.bindPopup(`
+            <div style="min-width:170px;">
+              <div class="font-mono-theme text-[10px] uppercase" style="color: var(--text-muted);">${typeTitle[g.type]}</div>
+              <div class="font-display text-base font-bold mb-1.5">${escapeHtml(g.place)}</div>
+              <div class="border-t pt-1" style="border-color: var(--border-subtle);">${listHtml}</div>
+            </div>
+          `);
+          marker.addTo(leafletMarkersLayer);
+        });
+      }
+
+      window.__openFromMap = function (id) {
+        openDrawer(id);
+      };
+
+      function switchView(view) {
+        state.activeView = view;
+        document.getElementById('view-tree-btn').classList.toggle('active', view === 'tree');
+        document.getElementById('view-map-btn').classList.toggle('active', view === 'map');
+        document.getElementById('tree-viewport').classList.toggle('hidden', view !== 'tree');
+        document.getElementById('map-view').classList.toggle('hidden', view !== 'map');
+
+        if (view === 'map') {
+          initMapIfNeeded();
+          setTimeout(() => {
+            leafletMap.invalidateSize();
+            renderMapMarkers();
+          }, 80);
+        }
+      }
+
+      async function fetchPlaceSuggestions(query) {
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=tr&q=${encodeURIComponent(query)}`;
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return data.map((item) => ({
+            label: item.display_name,
+            shortLabel: item.display_name.split(',').slice(0, 2).join(', '),
+            lat: parseFloat(item.lat),
+            lng: parseFloat(item.lon)
+          }));
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function setupPlaceAutocomplete(placeInputId, coordsInputId, suggestBoxId) {
+        const input = document.getElementById(placeInputId);
+        const coordsInput = document.getElementById(coordsInputId);
+        const box = document.getElementById(suggestBoxId);
+        if (!input || !box) return;
+
+        let debounceTimer = null;
+        input.addEventListener('input', () => {
+          clearTimeout(debounceTimer);
+          const q = input.value.trim();
+          if (q.length < 2) {
+            box.classList.add('hidden');
+            return;
+          }
+          debounceTimer = setTimeout(async () => {
+            const results = await fetchPlaceSuggestions(q);
+            if (!results.length) {
+              box.classList.add('hidden');
+              return;
+            }
+            box.innerHTML = results
+              .map(
+                (r, idx) => `
+                <button type="button" data-idx="${idx}" class="w-full text-left px-2.5 py-2 border-b last:border-b-0 hover:opacity-80 cursor-pointer" style="border-color: var(--border-subtle);">
+                  <div class="text-xs font-medium truncate">${escapeHtml(r.shortLabel)}</div>
+                  <div class="font-mono-theme text-[9.5px] truncate" style="color: var(--text-muted);">${escapeHtml(r.label)}</div>
+                </button>
+              `
+              )
+              .join('');
+
+            box.querySelectorAll('[data-idx]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const picked = results[parseInt(btn.dataset.idx, 10)];
+                if (!picked) return;
+                input.value = picked.shortLabel;
+                if (coordsInput) coordsInput.value = `${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}`;
+                box.classList.add('hidden');
+              });
+            });
+            box.classList.remove('hidden');
+          }, 380);
+        });
+
+        document.addEventListener('click', (e) => {
+          if (e.target !== input && !box.contains(e.target)) {
+            box.classList.add('hidden');
+          }
+        });
+      }
+
+      function openCoordPicker(coordsInputId, placeInputId) {
+        pickerTargetCoordsId = coordsInputId;
+        pickerSelectedLatLng = null;
+
+        const existing = parseCoords(document.getElementById(coordsInputId)?.value);
+        const modal = document.getElementById('coord-picker-modal');
+        const readout = document.getElementById('coord-picker-readout');
+        modal.classList.remove('hidden');
+
+        if (!pickerMap) {
+          pickerMap = L.map('coord-picker-map', { zoomControl: true }).setView([39.9, 34.5], 6);
+          pickerMap.on('click', (ev) => {
+            pickerSelectedLatLng = ev.latlng;
+            if (pickerMarker) {
+              pickerMarker.setLatLng(ev.latlng);
+            } else {
+              pickerMarker = L.marker(ev.latlng).addTo(pickerMap);
+            }
+            readout.textContent = `Seçilen: ${ev.latlng.lat.toFixed(5)}, ${ev.latlng.lng.toFixed(5)}`;
+          });
+        }
+
+        const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        if (pickerTileLayer) pickerMap.removeLayer(pickerTileLayer);
+        pickerTileLayer = L.tileLayer(tileUrl, {
+          attribution: '&copy; OpenStreetMap katkıda bulunanlar',
+          maxZoom: 19
+        }).addTo(pickerMap);
+
+        setTimeout(async () => {
+          pickerMap.invalidateSize();
+          if (existing) {
+            pickerSelectedLatLng = existing;
+            if (pickerMarker) pickerMarker.setLatLng([existing.lat, existing.lng]);
+            else pickerMarker = L.marker([existing.lat, existing.lng]).addTo(pickerMap);
+            pickerMap.setView([existing.lat, existing.lng], 13);
+            readout.textContent = `Seçilen: ${existing.lat.toFixed(5)}, ${existing.lng.toFixed(5)}`;
+          } else {
+            if (pickerMarker) {
+              pickerMap.removeLayer(pickerMarker);
+              pickerMarker = null;
+            }
+            readout.textContent = 'Haritada bir noktaya tıklayın';
+            const placeQuery = document.getElementById(placeInputId)?.value?.trim();
+            if (placeQuery && placeQuery.length >= 2) {
+              const found = await fetchPlaceSuggestions(placeQuery);
+              if (found.length > 0) {
+                pickerMap.setView([found[0].lat, found[0].lng], 12);
+                return;
+              }
+            }
+            pickerMap.setView([39.9, 34.5], 6);
+          }
+        }, 90);
+      }
+
+      /* ----------------------------------------------------------------------
+         SOYAĞACINI PNG / PDF OLARAK DIŞA AKTARMA
+         ---------------------------------------------------------------------- */
+      function buildExportCanvas(focalId) {
+        const { nodes } = computeLayoutForFocal(focalId);
+        if (!nodes.length) return null;
+
+        const pal = THEME_META[state.theme].exportColors;
+        const minX = Math.min(...nodes.map((n) => n.x));
+        const minY = Math.min(...nodes.map((n) => n.y));
+        const maxX = Math.max(...nodes.map((n) => n.x + CARD_W));
+        const maxY = Math.max(...nodes.map((n) => n.y + CARD_H));
+
+        const padX = 80;
+        const topHeaderH = 100;
+        const bottomFooterH = 60;
+        const w = Math.max(720, maxX - minX + padX * 2);
+        const h = Math.max(420, maxY - minY + topHeaderH + bottomFooterH + 40);
+
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = pal.text;
+        ctx.font = `700 28px ${pal.fontDisplay}`;
+        ctx.fillText(state.settings.familyTitle || 'İpekçi Ailesi', padX, 50);
+        ctx.fillStyle = pal.muted;
+        ctx.font = `400 12px ${pal.fontMono}`;
+        ctx.fillText(state.settings.familySubtitle || 'Dijital Soyağacı Arşivi', padX, 72);
+
+        const ox = padX - minX;
+        const oy = topHeaderH - minY;
+        const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+
+        ctx.strokeStyle = pal.line;
+        ctx.lineWidth = 1.8;
+        const familyGroups = new Map();
+        nodes.forEach((n) => {
+          if (n.isUnlinked) return;
+          const fNode = n.person.fatherId ? nodeMap.get(n.person.fatherId) : null;
+          const mNode = n.person.motherId ? nodeMap.get(n.person.motherId) : null;
+          if (!fNode && !mNode) return;
+          const key = `${fNode ? fNode.id : ''}|${mNode ? mNode.id : ''}`;
+          if (!familyGroups.has(key)) familyGroups.set(key, { fNode, mNode, children: [] });
+          familyGroups.get(key).children.push(n);
+        });
+
+        familyGroups.forEach(({ fNode, mNode, children }) => {
+          let startX, startY;
+          const canPair = fNode && mNode && fNode.y === mNode.y && Math.abs(Math.max(fNode.x, mNode.x) - (Math.min(fNode.x, mNode.x) + CARD_W)) <= 80;
+          if (canPair) {
+            const left = fNode.x < mNode.x ? fNode : mNode;
+            const right = fNode.x < mNode.x ? mNode : fNode;
+            const yMid = left.y + CARD_H / 2 + oy;
+            ctx.beginPath();
+            ctx.moveTo(left.x + CARD_W + ox, yMid);
+            ctx.lineTo(right.x + ox, yMid);
+            ctx.stroke();
+            startX = (left.x + CARD_W + right.x) / 2 + ox;
+            startY = yMid;
+          } else {
+            const single = fNode || mNode;
+            startX = single.x + CARD_W / 2 + ox;
+            startY = single.y + CARD_H + oy;
+          }
+
+          const parentBottom = (fNode || mNode).y + CARD_H + oy;
+          const childTop = Math.min(...children.map((c) => c.y)) + oy;
+          const busY = parentBottom + (childTop - parentBottom) / 2;
+
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(startX, busY);
+          ctx.stroke();
+
+          const cXs = children.map((c) => c.x + CARD_W / 2 + ox);
+          const bx1 = Math.min(startX, ...cXs);
+          const bx2 = Math.max(startX, ...cXs);
+          if (bx2 - bx1 > 0.5) {
+            ctx.beginPath();
+            ctx.moveTo(bx1, busY);
+            ctx.lineTo(bx2, busY);
+            ctx.stroke();
+          }
+          children.forEach((c) => {
+            const cx = c.x + CARD_W / 2 + ox;
+            ctx.beginPath();
+            ctx.moveTo(cx, busY);
+            ctx.lineTo(cx, c.y + oy);
+            ctx.stroke();
+          });
+        });
+
+        nodes.forEach((node) => {
+          const p = node.person;
+          const x = node.x + ox;
+          const y = node.y + oy;
+
+          ctx.fillStyle = pal.card;
+          ctx.fillRect(x, y, CARD_W, CARD_H);
+
+          ctx.strokeStyle = node.isFocal ? pal.accent : pal.border;
+          ctx.lineWidth = node.isFocal ? 2.6 : 1.2;
+          ctx.strokeRect(x, y, CARD_W, CARD_H);
+
+          ctx.fillStyle = p.gender === 'F' ? pal.f : pal.m;
+          ctx.fillRect(x, y, 4, CARD_H);
+
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(x + 14, y + 36, 44, 44);
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 14, y + 36, 44, 44);
+          ctx.fillStyle = pal.accent;
+          ctx.font = `700 14px ${pal.fontDisplay}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(getInitials(p.fullName), x + 36, y + 63);
+          ctx.textAlign = 'left';
+
+          const { given, surname } = splitFullName(p.fullName);
+          ctx.fillStyle = pal.text;
+          ctx.font = `700 17px ${pal.fontDisplay}`;
+          ctx.fillText(given, x + 70, y + 36, CARD_W - 82);
+          let nextY = y + 56;
+          if (surname) {
+            ctx.fillText(surname, x + 70, nextY, CARD_W - 82);
+            nextY += 20;
+          }
+
+          const age = calculateAge(p);
+          const bYear = extractYear(p.birthDate) || '?';
+          const dYear = extractYear(p.deathDate) || '?';
+          const dateLine = p.isAlive !== false ? `${bYear}${age !== null ? ` (${age} yaş)` : ''}` : `${bYear} — ${dYear}`;
+          ctx.fillStyle = pal.sub;
+          ctx.font = `400 11px ${pal.fontMono}`;
+          ctx.fillText(dateLine, x + 70, nextY, CARD_W - 82);
+
+          const bCity = p.birthPlace ? p.birthPlace.split(',')[0].trim() : '';
+          if (bCity) {
+            ctx.fillStyle = pal.muted;
+            ctx.font = `400 10.5px ${pal.fontMono}`;
+            ctx.fillText(bCity, x + 70, nextY + 16, CARD_W - 82);
+          }
+        });
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = `400 11px ${pal.fontMono}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Mehmet Fatih İpekçi tarafından tasarlanmıştır.', w / 2, h - 22);
+        ctx.textAlign = 'left';
+
+        return canvas;
+      }
+
+      function exportTreeAsPNG(focalId) {
+        const canvas = buildExportCanvas(focalId);
+        if (!canvas) {
+          showToast('İndirilecek kayıt bulunamadı.');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.png`;
+        a.click();
+        document.getElementById('export-modal').classList.add('hidden');
+        showToast('Soyağacı PNG olarak indirildi.');
+      }
+
+      function exportTreeAsPDF(focalId) {
+        const canvas = buildExportCanvas(focalId);
+        if (!canvas) {
+          showToast('İndirilecek kayıt bulunamadı.');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF kütüphanesi yüklenemedi, lütfen PNG deneyin.');
+          return;
+        }
+        const imgData = canvas.toDataURL('image/png');
+        const orientation = canvas.width >= canvas.height ? 'l' : 'p';
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation,
+          unit: 'px',
+          format: [canvas.width / 2, canvas.height / 2]
+        });
+        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+        pdf.save(`${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.pdf`);
+        document.getElementById('export-modal').classList.add('hidden');
+        showToast('Soyağacı PDF olarak indirildi.');
+      }
+
+      /* ----------------------------------------------------------------------
+         YÖNETİCİ PANELİ & KİŞİ FORMU
+         ---------------------------------------------------------------------- */
+      function openAdminModal(tab = 'people') {
+        document.getElementById('admin-modal').classList.remove('hidden');
+        switchAdminTab(tab);
+        renderAdminPeopleList();
+        populateAdminSettingsForm();
+      }
+
+      function switchAdminTab(tabName) {
+        document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.adminTab === tabName);
+        });
+        document.getElementById('admin-tab-people').classList.toggle('hidden', tabName !== 'people');
+        document.getElementById('admin-tab-settings').classList.toggle('hidden', tabName !== 'settings');
+        document.getElementById('admin-tab-data').classList.toggle('hidden', tabName !== 'data');
+      }
+
+      function populateAdminSettingsForm() {
+        document.getElementById('set-family-title').value = state.settings.familyTitle || '';
+        document.getElementById('set-family-subtitle').value = state.settings.familySubtitle || '';
+
+        const focalSel = document.getElementById('set-focal-person');
+        focalSel.innerHTML =
+          state.people.length === 0
+            ? `<option value="">Henüz kişi eklenmedi</option>`
+            : state.people
+                .map(
+                  (p) =>
+                    `<option value="${p.id}" ${p.id === state.settings.focalId ? 'selected' : ''}>${escapeHtml(formatPersonIdentity(p))}</option>`
+                )
+                .join('');
+      }
+
+      function renderAdminPeopleList() {
+        const q = normalizeTR(document.getElementById('admin-search-input').value);
+        const listEl = document.getElementById('admin-people-list');
+
+        const filtered = state.people.filter((p) => {
+          if (!q) return true;
+          return normalizeTR(`${p.fullName} ${p.nickname} ${p.birthPlace} ${p.birthDate}`).includes(q);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs border border-dashed" style="border-color: var(--border-subtle); color: var(--text-muted); border-radius: var(--radius-btn);">Henüz kayıt yok. "+ Yeni Kişi Ekle" ile başlayın.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map(
+            (p) => `
+            <div class="p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn);">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-display text-base font-bold truncate">${escapeHtml(p.fullName)}</span>
+                  ${p.id === state.settings.focalId ? `<span class="font-mono-theme text-[9px] px-1.5 py-0.5 border" style="border-color: var(--accent); color: var(--accent); border-radius: var(--radius-btn);">ODAK</span>` : ''}
+                </div>
+                <div class="font-mono-theme text-[10.5px] truncate mt-0.5" style="color: var(--text-muted);">
+                  ${escapeHtml(formatPersonIdentity(p))}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-admin-edit="${p.id}" class="ctrl-btn px-2.5 py-1 text-xs">Düzenle</button>
+                <button type="button" data-admin-delete="${p.id}" class="ctrl-btn px-2.5 py-1 text-xs" style="color: #DC2626;">Sil</button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        listEl.querySelectorAll('[data-admin-edit]').forEach((b) => {
+          b.addEventListener('click', () => openPersonModal(b.dataset.adminEdit));
+        });
+        listEl.querySelectorAll('[data-admin-delete]').forEach((b) => {
+          b.addEventListener('click', () => requestDeletePerson(b.dataset.adminDelete));
+        });
+      }
+
+      function populateRelationPickers(currentId, selectedFatherId, selectedMotherId) {
+        const others = state.people
+          .filter((p) => p.id !== currentId)
+          .sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr'));
+
+        const fathers = others.filter((p) => p.gender === 'M');
+        const mothers = others.filter((p) => p.gender === 'F');
+
+        document.getElementById('f-fatherId').innerHTML =
+          `<option value="">Bilinmiyor (?)</option>` +
+          fathers
+            .map(
+              (p) =>
+                `<option value="${p.id}" ${p.id === selectedFatherId ? 'selected' : ''}>${escapeHtml(formatPersonIdentity(p))}</option>`
+            )
+            .join('');
+
+        document.getElementById('f-motherId').innerHTML =
+          `<option value="">Bilinmiyor (?)</option>` +
+          mothers
+            .map(
+              (p) =>
+                `<option value="${p.id}" ${p.id === selectedMotherId ? 'selected' : ''}>${escapeHtml(formatPersonIdentity(p))}</option>`
+            )
+            .join('');
+
+        refreshSpousePicker(currentId);
+      }
+
+      function refreshSpousePicker(currentId) {
+        const currentGender = document.getElementById('f-gender').value;
+        const targetGender = currentGender === 'M' ? 'F' : 'M';
+        const genderText = targetGender === 'F' ? 'Yalnızca Kadın Kayıtlar' : 'Yalnızca Erkek Kayıtlar';
+
+        document.getElementById('f-spouse-label').textContent =
+          `Eş / Eşler (${genderText} · 1. eş ağaçta görünür, diğerleri kartta listelenir)`;
+
+        const candidates = state.people
+          .filter((p) => p.id !== currentId && p.gender === targetGender && !state.formSpouses.includes(p.id))
+          .sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr'));
+
+        document.getElementById('f-spouse-picker').innerHTML =
+          `<option value="">Eş seçin (${genderText.toLowerCase()})...</option>` +
+          candidates.map((p) => `<option value="${p.id}">${escapeHtml(formatPersonIdentity(p))}</option>`).join('');
+      }
+
+      function renderFormSpouseChips(currentId) {
+        const wrap = document.getElementById('f-spouse-chips');
+        if (state.formSpouses.length === 0) {
+          wrap.innerHTML = `<span class="font-mono-theme text-[10px]" style="color: var(--text-muted);">Henüz eş eklenmedi</span>`;
+          return;
+        }
+        wrap.innerHTML = state.formSpouses
+          .map((sid, idx) => {
+            const sp = getPerson(sid);
+            if (!sp) return '';
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border" style="background-color: var(--accent-soft); border-color: var(--accent); border-radius: var(--radius-btn);">
+                <span>${idx + 1}. ${escapeHtml(sp.fullName)} (${formatYearRange(sp)})</span>
+                <button type="button" data-rm-spouse="${sid}" class="font-bold cursor-pointer">×</button>
+              </span>
+            `;
+          })
+          .join('');
+        wrap.querySelectorAll('[data-rm-spouse]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.formSpouses = state.formSpouses.filter((id) => id !== b.dataset.rmSpouse);
+            renderFormSpouseChips(currentId);
+            refreshSpousePicker(currentId);
+          });
+        });
+      }
+
+      function renderFormOccupations() {
+        const wrap = document.getElementById('f-occ-list');
+        wrap.innerHTML = state.formOccupations
+          .map(
+            (o, i) => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+              <span>${i + 1}. ${escapeHtml(o)}</span>
+              <button type="button" data-rm-occ="${i}" class="font-bold cursor-pointer">×</button>
+            </span>
+          `
+          )
+          .join('');
+        wrap.querySelectorAll('[data-rm-occ]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.formOccupations.splice(parseInt(b.dataset.rmOcc, 10), 1);
+            renderFormOccupations();
+          });
+        });
+      }
+
+      function renderFormSources() {
+        const wrap = document.getElementById('f-source-list');
+        wrap.innerHTML = state.formSources
+          .map(
+            (s, i) => `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 border text-xs" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
+              <span class="font-mono-theme text-[11px] truncate"><strong>${escapeHtml(s.field)}:</strong> ${escapeHtml(s.note)}</span>
+              <button type="button" data-rm-src="${i}" class="text-xs font-bold cursor-pointer shrink-0">×</button>
+            </div>
+          `
+          )
+          .join('');
+        wrap.querySelectorAll('[data-rm-src]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.formSources.splice(parseInt(b.dataset.rmSrc, 10), 1);
+            renderFormSources();
+          });
+        });
+      }
+
+      function updatePhotoPreview(url, name) {
+        const prev = document.getElementById('f-photo-preview');
+        const clr = document.getElementById('btn-clear-photo');
+        if (url) {
+          prev.innerHTML = `<img src="${escapeHtml(url)}" alt="Önizleme" class="w-full h-full object-cover" />`;
+          clr.classList.remove('hidden');
+        } else {
+          prev.textContent = getInitials(name || '?');
+          clr.classList.add('hidden');
+        }
+      }
+
+      function openPersonModal(personId = null) {
+        const p = personId ? getPerson(personId) : null;
+        document.getElementById('person-modal-title').textContent = p ? 'Kişiyi Düzenle' : 'Yeni Kişi Ekle';
+
+        document.getElementById('f-id').value = p ? p.id : '';
+        document.getElementById('f-fullName').value = p ? p.fullName : '';
+        document.getElementById('f-maidenName').value = p ? p.maidenName || '' : '';
+        document.getElementById('f-nickname').value = p ? p.nickname || '' : '';
+        document.getElementById('f-gender').value = p ? p.gender || 'M' : 'M';
+        document.getElementById('f-isAlive').checked = p ? p.isAlive !== false : true;
+        document.getElementById('f-photoUrl').value = p ? p.photoUrl || '' : '';
+        document.getElementById('f-birthDate').value = p ? p.birthDate || '' : '';
+        document.getElementById('f-birthPlace').value = p ? p.birthPlace || '' : '';
+        document.getElementById('f-birthCoords').value = p ? p.birthCoords || '' : '';
+        document.getElementById('f-deathDate').value = p ? p.deathDate || '' : '';
+        document.getElementById('f-deathPlace').value = p ? p.deathPlace || '' : '';
+        document.getElementById('f-deathCoords').value = p ? p.deathCoords || '' : '';
+        document.getElementById('f-gravePlace').value = p ? p.gravePlace || '' : '';
+        document.getElementById('f-graveCoords').value = p ? p.graveCoords || '' : '';
+        document.getElementById('f-showInTree').checked = p ? p.showInTree !== false : true;
+        document.getElementById('f-bio').value = p ? p.bio || '' : '';
+
+        document.getElementById('death-fields-wrap').classList.toggle('hidden', document.getElementById('f-isAlive').checked);
+        updatePhotoPreview(p?.photoUrl || '', p?.fullName || '');
+
+        state.formSpouses = p && Array.isArray(p.spouseIds) ? [...p.spouseIds] : [];
+        state.formOccupations = p && Array.isArray(p.occupations) ? [...p.occupations] : [];
+        state.formSources = p && Array.isArray(p.sources) ? p.sources.map((s) => ({ ...s })) : [];
+
+        populateRelationPickers(p?.id || '', p?.fatherId || '', p?.motherId || '');
+        renderFormSpouseChips(p?.id || '');
+        renderFormOccupations();
+        renderFormSources();
+
+        document.getElementById('person-modal').classList.remove('hidden');
+      }
+
+      function compressImageFile(file, callback) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 360;
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else if (h >= w && h > maxDim) {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => showToast('Görsel okunamadı, lütfen geçerli bir fotoğraf dosyası seçin.');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      async function syncSymmetricSpousesCloud(personId, newSpouseIds) {
+        for (const other of state.people) {
+          if (other.id === personId) continue;
+          const current = Array.isArray(other.spouseIds) ? [...other.spouseIds] : [];
+          const shouldBeLinked = newSpouseIds.includes(other.id);
+          const isLinked = current.includes(personId);
+          if (shouldBeLinked && !isLinked) {
+            current.push(personId);
+            await savePersonToCloud({ ...other, spouseIds: current });
+          } else if (!shouldBeLinked && isLinked) {
+            await savePersonToCloud({ ...other, spouseIds: current.filter((id) => id !== personId) });
+          }
+        }
+      }
+
+      function requestDeletePerson(personId) {
+        const p = getPerson(personId);
+        if (!p) return;
+        openConfirm(
+          'Kişiyi Sil',
+          `“${p.fullName}” kaydını ve tüm aile bağlarını buluttan kalıcı olarak silmek istiyor musunuz?`,
+          async () => {
+            try {
+              for (const x of state.people) {
+                if (x.id === personId) continue;
+                let changed = false;
+                const copy = { ...x };
+                if (copy.fatherId === personId) { copy.fatherId = ''; changed = true; }
+                if (copy.motherId === personId) { copy.motherId = ''; changed = true; }
+                if (Array.isArray(copy.spouseIds) && copy.spouseIds.includes(personId)) {
+                  copy.spouseIds = copy.spouseIds.filter((s) => s !== personId);
+                  changed = true;
+                }
+                if (changed) await savePersonToCloud(copy);
+              }
+              await deletePersonFromCloud(personId);
+              if (state.settings.focalId === personId) {
+                const nextFocal = state.people.find((x) => x.id !== personId)?.id || '';
+                state.settings.focalId = nextFocal;
+                await saveSettingsToCloud();
+              }
+              if (state.selectedId === personId) closeDrawer();
+              showToast('Kişi buluttan silindi.');
+            } catch (err) {
+              console.error(err);
+              showToast('Silme sırasında hata oluştu.');
+            }
+          }
+        );
+      }
+
+      function rebuildAll() {
+        syncFamilyBranding();
+        renderTree();
+        if (state.activeView === 'map') renderMapMarkers();
+      }
+
+      /* ----------------------------------------------------------------------
+         OLAY DİNLEYİCİLERİ
+         ---------------------------------------------------------------------- */
+      function bindEvents() {
+        document.getElementById('auth-theme-select').addEventListener('change', (e) => setTheme(e.target.value));
+        document.getElementById('header-theme-select').addEventListener('change', (e) => setTheme(e.target.value));
+
+        document.getElementById('btn-hide-spec').addEventListener('click', () => {
+          document.getElementById('theme-spec-card').classList.add('hidden');
+          document.getElementById('btn-show-spec').classList.remove('hidden');
+        });
+        document.getElementById('btn-show-spec').addEventListener('click', () => {
+          document.getElementById('theme-spec-card').classList.remove('hidden');
+          document.getElementById('btn-show-spec').classList.add('hidden');
+        });
+
+        // Aile Şifresi (Sunucu Korumalı Firebase Auth Girişi)
+        document.getElementById('form-family-pass').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearAuthError();
+          const pass = document.getElementById('input-family-pass').value;
+          const btn = document.getElementById('btn-family-submit');
+          btn.disabled = true;
+          btn.textContent = 'Kontrol ediliyor...';
+          try {
+            await signInWithEmailAndPassword(auth, FAMILY_EMAIL, pass);
+            enterApp('family');
+          } catch (err) {
+            showAuthError('Aile şifresi hatalı. Lütfen tekrar deneyin.');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Arşive Gir';
+          }
+        });
+
+        // Yönetici Girişi (Firebase Auth)
+        document.getElementById('btn-toggle-admin-login').addEventListener('click', () => {
+          document.getElementById('form-admin-login').classList.toggle('hidden');
+          document.getElementById('input-admin-email').focus();
+        });
+        document.getElementById('form-admin-login').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearAuthError();
+          const email = document.getElementById('input-admin-email').value.trim();
+          const pass = document.getElementById('input-admin-pass').value;
+          const btn = document.getElementById('btn-admin-submit');
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            await signInWithEmailAndPassword(auth, email, pass);
+            enterApp('admin');
+          } catch (err) {
+            showAuthError('Yönetici e-posta veya şifresi hatalı.');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Giriş';
+          }
+        });
+
+        // Üst Menü
+        document.getElementById('view-tree-btn').addEventListener('click', () => switchView('tree'));
+        document.getElementById('view-map-btn').addEventListener('click', () => switchView('map'));
+        document.getElementById('btn-logout').addEventListener('click', logoutApp);
+
+        // PNG/PDF Export Modalı
+        document.getElementById('btn-open-export').addEventListener('click', () => {
+          const sel = document.getElementById('export-focal-select');
+          sel.innerHTML =
+            state.people.length === 0
+              ? `<option value="">Kayıt yok</option>`
+              : state.people
+                  .map(
+                    (p) =>
+                      `<option value="${p.id}" ${p.id === state.settings.focalId ? 'selected' : ''}>${escapeHtml(formatPersonIdentity(p))}</option>`
+                  )
+                  .join('');
+          document.getElementById('export-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-export').addEventListener('click', () => {
+          document.getElementById('export-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-export-png').addEventListener('click', () => {
+          exportTreeAsPNG(document.getElementById('export-focal-select').value);
+        });
+        document.getElementById('btn-export-pdf').addEventListener('click', () => {
+          exportTreeAsPDF(document.getElementById('export-focal-select').value);
+        });
+
+        // Konum Otomatik Tamamlama & Haritadan Seçici
+        setupPlaceAutocomplete('f-birthPlace', 'f-birthCoords', 'suggest-birthPlace');
+        setupPlaceAutocomplete('f-deathPlace', 'f-deathCoords', 'suggest-deathPlace');
+        setupPlaceAutocomplete('f-gravePlace', 'f-graveCoords', 'suggest-gravePlace');
+
+        document.querySelectorAll('[data-pick-coord]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openCoordPicker(btn.dataset.pickCoord, btn.dataset.pickPlace);
+          });
+        });
+        const closePicker = () => document.getElementById('coord-picker-modal').classList.add('hidden');
+        document.getElementById('btn-close-coord-picker').addEventListener('click', closePicker);
+        document.getElementById('btn-cancel-coord-picker').addEventListener('click', closePicker);
+        document.getElementById('btn-apply-coord-picker').addEventListener('click', () => {
+          if (!pickerSelectedLatLng || !pickerTargetCoordsId) {
+            showToast('Lütfen haritada bir noktaya tıklayın.');
+            return;
+          }
+          const el = document.getElementById(pickerTargetCoordsId);
+          if (el) el.value = `${pickerSelectedLatLng.lat.toFixed(5)}, ${pickerSelectedLatLng.lng.toFixed(5)}`;
+          closePicker();
+          showToast('Konum haritadan seçildi.');
+        });
+
+        // Arama Çubuğu
+        const searchInput = document.getElementById('search-input');
+        const searchBox = document.getElementById('search-results');
+        searchInput.addEventListener('input', () => {
+          const q = normalizeTR(searchInput.value);
+          if (!q) {
+            searchBox.classList.add('hidden');
+            return;
+          }
+          const hits = state.people
+            .filter((p) => normalizeTR(`${p.fullName} ${p.nickname} ${p.birthPlace} ${p.birthDate}`).includes(q))
+            .slice(0, 10);
+
+          if (hits.length === 0) {
+            searchBox.innerHTML = `<div class="p-3 text-xs" style="color: var(--text-muted);">Sonuç bulunamadı.</div>`;
+          } else {
+            searchBox.innerHTML = hits
+              .map(
+                (p) => `
+                <button type="button" data-pick="${p.id}" class="w-full text-left px-3 py-2 border-b last:border-b-0 hover:opacity-80 cursor-pointer" style="border-color: var(--border-subtle);">
+                  <div class="font-display text-sm font-bold">${escapeHtml(p.fullName)}</div>
+                  <div class="font-mono-theme text-[10px] truncate" style="color: var(--text-muted);">${escapeHtml(formatPersonIdentity(p))}</div>
+                </button>
+              `
+              )
+              .join('');
+
+            searchBox.querySelectorAll('[data-pick]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const tid = btn.dataset.pick;
+                openDrawer(tid);
+                if (state.activeView === 'tree') centerOnNode(tid);
+                searchBox.classList.add('hidden');
+                searchInput.value = '';
+              });
+            });
+          }
+          searchBox.classList.remove('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#search-input') && !e.target.closest('#search-results')) {
+            searchBox.classList.add('hidden');
+          }
+        });
+
+        // Harita Filtreleri
+        document.querySelectorAll('[data-map-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.mapFilter;
+            state.mapFilters[k] = !state.mapFilters[k];
+            btn.classList.toggle('active', state.mapFilters[k]);
+            renderMapMarkers();
+          });
+        });
+
+        // Detay Çekmecesi
+        document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
+        document.getElementById('drawer-edit-btn').addEventListener('click', () => {
+          if (state.selectedId) openPersonModal(state.selectedId);
+        });
+        document.getElementById('drawer-delete-btn').addEventListener('click', () => {
+          if (state.selectedId) requestDeletePerson(state.selectedId);
+        });
+
+        document.getElementById('btn-empty-add-first').addEventListener('click', () => openPersonModal(null));
+
+        // Yönetici Paneli
+        document.getElementById('btn-open-admin').addEventListener('click', () => openAdminModal('people'));
+        document.getElementById('btn-close-admin').addEventListener('click', () => {
+          document.getElementById('admin-modal').classList.add('hidden');
+        });
+        document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+        });
+        document.getElementById('admin-search-input').addEventListener('input', renderAdminPeopleList);
+        document.getElementById('btn-admin-new-person').addEventListener('click', () => openPersonModal(null));
+
+        // Ayarlar Kaydet
+        document.getElementById('admin-tab-settings').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          state.settings.familyTitle = document.getElementById('set-family-title').value.trim() || 'İpekçi Ailesi';
+          state.settings.familySubtitle = document.getElementById('set-family-subtitle').value.trim();
+          const focalVal = document.getElementById('set-focal-person').value;
+          if (focalVal) state.settings.focalId = focalVal;
+
+          try {
+            await saveSettingsToCloud();
+            rebuildAll();
+            centerTree(true);
+            showToast('Ayarlar buluta kaydedildi.');
+          } catch (err) {
+            showToast('Ayarlar kaydedilirken hata oluştu.');
+          }
+        });
+
+        // JSON Yedek
+        document.getElementById('btn-open-json').addEventListener('click', () => {
+          document.getElementById('json-textarea').value = JSON.stringify(
+            { settings: state.settings, people: state.people },
+            null,
+            2
+          );
+          document.getElementById('json-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-json').addEventListener('click', () => {
+          document.getElementById('json-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-copy-json').addEventListener('click', () => {
+          const ta = document.getElementById('json-textarea');
+          ta.select();
+          document.execCommand('copy');
+          showToast('JSON panoya kopyalandı.');
+        });
+        document.getElementById('btn-download-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ settings: state.settings, people: state.people }, null, 2)], {
+            type: 'application/json'
+          });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.json`;
+          a.click();
+          showToast('JSON dosyası indirildi.');
+        });
+        document.getElementById('btn-import-json').addEventListener('click', async () => {
+          try {
+            const parsed = JSON.parse(document.getElementById('json-textarea').value);
+            if (!parsed || !Array.isArray(parsed.people)) throw new Error('Geçersiz biçim');
+            if (parsed.settings) {
+              state.settings = Object.assign(state.settings, parsed.settings);
+              await saveSettingsToCloud();
+            }
+            for (const person of parsed.people) {
+              if (person.id) await savePersonToCloud(person);
+            }
+            document.getElementById('json-modal').classList.add('hidden');
+            showToast('JSON verisi buluta aktarıldı.');
+          } catch (err) {
+            showToast('Geçersiz JSON formatı veya yetki hatası.');
+          }
+        });
+
+        // Kişi Modalı
+        document.getElementById('btn-close-person-modal').addEventListener('click', () => {
+          document.getElementById('person-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-person').addEventListener('click', () => {
+          document.getElementById('person-modal').classList.add('hidden');
+        });
+        document.getElementById('f-isAlive').addEventListener('change', (e) => {
+          document.getElementById('death-fields-wrap').classList.toggle('hidden', e.target.checked);
+        });
+        document.getElementById('f-gender').addEventListener('change', () => {
+          const cid = document.getElementById('f-id').value;
+          const targetGender = document.getElementById('f-gender').value === 'M' ? 'F' : 'M';
+          state.formSpouses = state.formSpouses.filter((sid) => {
+            const sp = getPerson(sid);
+            return sp && sp.gender === targetGender;
+          });
+          renderFormSpouseChips(cid);
+          refreshSpousePicker(cid);
+        });
+        document.getElementById('f-fullName').addEventListener('input', (e) => {
+          if (!document.getElementById('f-photoUrl').value) updatePhotoPreview('', e.target.value);
+        });
+        document.getElementById('f-photoUrl').addEventListener('input', (e) => {
+          updatePhotoPreview(e.target.value.trim(), document.getElementById('f-fullName').value);
+        });
+        document.getElementById('f-photo-file').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          compressImageFile(file, (dataUrl) => {
+            document.getElementById('f-photoUrl').value = dataUrl;
+            updatePhotoPreview(dataUrl, document.getElementById('f-fullName').value);
+            showToast('Fotoğraf yüklendi ve optimize edildi.');
+          });
+          e.target.value = '';
+        });
+        document.getElementById('btn-clear-photo').addEventListener('click', () => {
+          document.getElementById('f-photoUrl').value = '';
+          updatePhotoPreview('', document.getElementById('f-fullName').value);
+        });
+
+        document.getElementById('btn-add-spouse-chip').addEventListener('click', () => {
+          const val = document.getElementById('f-spouse-picker').value;
+          if (!val || state.formSpouses.includes(val)) return;
+          state.formSpouses.push(val);
+          const cid = document.getElementById('f-id').value;
+          renderFormSpouseChips(cid);
+          refreshSpousePicker(cid);
+        });
+
+        document.getElementById('btn-add-occ').addEventListener('click', () => {
+          const inp = document.getElementById('f-occ-input');
+          const val = inp.value.trim();
+          if (!val) return;
+          state.formOccupations.push(val);
+          inp.value = '';
+          renderFormOccupations();
+        });
+
+        document.getElementById('btn-add-source').addEventListener('click', () => {
+          const fInp = document.getElementById('f-src-field');
+          const nInp = document.getElementById('f-src-note');
+          const note = nInp.value.trim();
+          if (!note) return;
+          state.formSources.push({ field: fInp.value.trim() || 'Genel', note });
+          fInp.value = '';
+          nInp.value = '';
+          renderFormSources();
+        });
+
+        // Kişi Kaydet (Buluta)
+        document.getElementById('person-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const existingId = document.getElementById('f-id').value;
+          const id = existingId || 'p_' + Date.now();
+          const isAlive = document.getElementById('f-isAlive').checked;
+
+          const record = {
+            id,
+            fullName: document.getElementById('f-fullName').value.trim(),
+            maidenName: document.getElementById('f-maidenName').value.trim(),
+            nickname: document.getElementById('f-nickname').value.trim(),
+            gender: document.getElementById('f-gender').value,
+            isAlive,
+            photoUrl: document.getElementById('f-photoUrl').value.trim(),
+            birthDate: document.getElementById('f-birthDate').value.trim(),
+            birthPlace: document.getElementById('f-birthPlace').value.trim(),
+            birthCoords: document.getElementById('f-birthCoords').value.trim(),
+            deathDate: isAlive ? '' : document.getElementById('f-deathDate').value.trim(),
+            deathPlace: isAlive ? '' : document.getElementById('f-deathPlace').value.trim(),
+            deathCoords: isAlive ? '' : document.getElementById('f-deathCoords').value.trim(),
+            gravePlace: isAlive ? '' : document.getElementById('f-gravePlace').value.trim(),
+            graveCoords: isAlive ? '' : document.getElementById('f-graveCoords').value.trim(),
+            fatherId: document.getElementById('f-fatherId').value,
+            motherId: document.getElementById('f-motherId').value,
+            spouseIds: [...state.formSpouses],
+            showInTree: document.getElementById('f-showInTree').checked,
+            occupations: [...state.formOccupations],
+            bio: document.getElementById('f-bio').value.trim(),
+            sources: state.formSources.map((s) => ({ ...s }))
+          };
+
+          try {
+            await savePersonToCloud(record);
+            await syncSymmetricSpousesCloud(record.id, record.spouseIds);
+            if (!state.settings.focalId) {
+              state.settings.focalId = record.id;
+              await saveSettingsToCloud();
+            }
+            document.getElementById('person-modal').classList.add('hidden');
+            setTimeout(() => {
+              openDrawer(record.id);
+              if (state.activeView === 'tree') centerOnNode(record.id);
+            }, 120);
+            showToast(existingId ? 'Kişi bulutta güncellendi.' : 'Yeni kişi buluta kaydedildi.');
+          } catch (err) {
+            console.error(err);
+            showToast('Kaydetme hatası: Yönetici oturumunuzu kontrol edin.');
+          }
+        });
+
+        // Onay Modalı
+        document.getElementById('confirm-cancel').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          confirmCallback = null;
+        });
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          if (typeof confirmCallback === 'function') confirmCallback();
+          confirmCallback = null;
+        });
+
+        // Kanvas Pan & Zoom
+        const vp = document.getElementById('tree-viewport');
+        vp.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          state.isDragging = true;
+          state.hasDragged = false;
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          state.dragOriginTx = state.tx;
+          state.dragOriginTy = state.ty;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!state.isDragging) return;
+          const dx = e.clientX - state.dragStartX;
+          const dy = e.clientY - state.dragStartY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) state.hasDragged = true;
+          state.tx = state.dragOriginTx + dx;
+          state.ty = state.dragOriginTy + dy;
+          applyTransform(false);
+        });
+        window.addEventListener('mouseup', () => {
+          state.isDragging = false;
+          setTimeout(() => (state.hasDragged = false), 50);
+        });
+        vp.addEventListener('click', (e) => {
+          if (!state.hasDragged && !e.target.closest('.person-card') && !e.target.closest('#theme-spec-card')) {
+            if (state.selectedId) closeDrawer();
+          }
+        });
+        vp.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY);
+          },
+          { passive: false }
+        );
+        vp.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            state.isDragging = true;
+            state.hasDragged = false;
+            state.dragStartX = e.touches[0].clientX;
+            state.dragStartY = e.touches[0].clientY;
+            state.dragOriginTx = state.tx;
+            state.dragOriginTy = state.ty;
+          },
+          { passive: true }
+        );
+        vp.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!state.isDragging || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - state.dragStartX;
+            const dy = e.touches[0].clientY - state.dragStartY;
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) state.hasDragged = true;
+            state.tx = state.dragOriginTx + dx;
+            state.ty = state.dragOriginTy + dy;
+            applyTransform(false);
+          },
+          { passive: true }
+        );
+        vp.addEventListener('touchend', () => {
+          state.isDragging = false;
+        });
+
+        document.getElementById('zoom-in').addEventListener('click', () => {
+          zoomAt(1.16, vp.clientWidth / 2, vp.clientHeight / 2);
+        });
+        document.getElementById('zoom-out').addEventListener('click', () => {
+          zoomAt(0.86, vp.clientWidth / 2, vp.clientHeight / 2);
+        });
+        document.getElementById('zoom-reset').addEventListener('click', () => centerTree(true));
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          for (const mid of ['confirm-modal', 'coord-picker-modal', 'export-modal', 'json-modal', 'person-modal', 'admin-modal']) {
+            const el = document.getElementById(mid);
+            if (el && !el.classList.contains('hidden')) {
+              el.classList.add('hidden');
+              return;
+            }
+          }
+          closeDrawer();
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         BAŞLATMA
+         ---------------------------------------------------------------------- */
+      function init() {
+        setTheme(state.theme);
+        syncFamilyBranding();
+        bindEvents();
+        initAuthListener();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
