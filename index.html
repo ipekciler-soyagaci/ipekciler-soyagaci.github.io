@@ -888,7 +888,31 @@
         <button type="button" id="btn-close-person-modal" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+      <!-- Hızlı Yakın Ekleme Mod Seçici (Yeni Kişi / Mevcut Kişiyi Bağla) -->
+      <div id="quick-link-mode-tabs" class="hidden px-5 pt-3 pb-2 border-b shrink-0" style="border-color: var(--border-subtle);">
+        <div
+          class="grid grid-cols-2 p-1 border"
+          style="background-color: var(--bg-canvas); border-color: var(--border-subtle); border-radius: var(--radius-btn);"
+        >
+          <button type="button" id="tab-person-new" class="seg-tab active py-1.5 text-xs">Yeni Kişi Oluştur</button>
+          <button type="button" id="tab-person-existing" class="seg-tab py-1.5 text-xs">Mevcut Kişiyi Bağla</button>
+        </div>
+      </div>
+
+      <!-- Mevcut Kişiyi Bağlama Paneli -->
+      <div id="existing-link-panel" class="hidden flex-1 overflow-y-auto custom-scroll p-5 space-y-3.5">
+        <p id="existing-link-desc" class="text-xs leading-relaxed" style="color: var(--text-secondary);"></p>
+        <input
+          id="existing-link-search"
+          type="text"
+          placeholder="Soyağacındaki kişilerde ara (ad, yıl, şehir)..."
+          class="theme-input w-full px-3 py-2 text-xs"
+          autocomplete="off"
+        />
+        <div id="existing-link-list" class="space-y-2"></div>
+      </div>
+
+      <div id="person-form-fields" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
         <input id="f-id" type="hidden" />
         <div id="f-quick-link-banner" class="hidden px-3 py-2 border text-xs leading-relaxed" style="background-color: var(--accent-soft); border-color: var(--accent); color: var(--text-primary); border-radius: var(--radius-btn);"></div>
 
@@ -964,14 +988,14 @@
               Doğum, Vefat ve Konumlar
             </h3>
             <span class="font-mono-theme text-[9.5px]" style="color: var(--text-muted);">
-              Yer adını yazıp seçince koordinat otomatik dolar
+              Tarih: Gün.Ay.Yıl · Yer seçince koordinat otomatik dolar
             </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Tarihi</label>
-              <input id="f-birthDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="1997-04-12 veya 1997" />
+              <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Tarihi (GG.AA.YYYY)</label>
+              <input id="f-birthDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="12.04.1997 veya 1997" />
             </div>
             <div class="relative">
               <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Doğum Yeri (Ara &amp; Seç)</label>
@@ -990,8 +1014,8 @@
           <div id="death-fields-wrap" class="space-y-3 hidden">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Tarihi</label>
-                <input id="f-deathDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="1994-11-03 veya 1994" />
+                <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Tarihi (GG.AA.YYYY)</label>
+                <input id="f-deathDate" type="text" class="theme-input w-full px-3 py-1.5 text-xs font-mono-theme" placeholder="03.11.1994 veya 1994" />
               </div>
               <div class="relative">
                 <label class="block font-mono-theme text-[10px] uppercase mb-1" style="color: var(--text-muted);">Vefat Yeri (Ara &amp; Seç)</label>
@@ -1091,7 +1115,7 @@
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t flex items-center justify-end gap-2 shrink-0" style="border-color: var(--border-subtle);">
+      <div id="person-form-footer" class="px-5 py-3.5 border-t flex items-center justify-end gap-2 shrink-0" style="border-color: var(--border-subtle);">
         <button type="button" id="btn-cancel-person" class="ctrl-btn px-4 py-2 text-xs">Vazgeç</button>
         <button type="submit" class="primary-btn px-5 py-2 text-xs">Kaydet</button>
       </div>
@@ -1313,7 +1337,8 @@
         formSpouses: [],
         formOccupations: [],
         formSources: [],
-        pendingLinkChildId: null
+        pendingLinkChildId: null,
+        quickLinkContext: null
       };
 
       let layoutNodes = [];
@@ -1427,7 +1452,7 @@
       }
 
       /* ----------------------------------------------------------------------
-         YARDIMCI FONKSİYONLAR
+         YARDIMCI FONKSİYONLAR & TARİH İŞLEMLERİ (GG.AA.YYYY Destekli)
          ---------------------------------------------------------------------- */
       function getPerson(id) {
         return state.people.find((p) => p.id === id) || null;
@@ -1463,23 +1488,88 @@
         return { given: parts.join(' '), surname };
       }
 
+      /**
+       * Hem GG.AA.YYYY (veya GG/AA/YYYY, GG-AA-YYYY) hem de eski YYYY-AA-GG
+       * biçimindeki tarihleri ortak { year, month, day } nesnesine dönüştürür.
+       */
+      function parseDateParts(dateStr) {
+        const s = String(dateStr || '').trim();
+        if (!s) return null;
+
+        // GG.AA.YYYY, GG/AA/YYYY, GG-AA-YYYY
+        let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+        if (m) {
+          return {
+            day: parseInt(m[1], 10),
+            month: parseInt(m[2], 10),
+            year: parseInt(m[3], 10)
+          };
+        }
+
+        // Eski kayıt uyumluluğu: YYYY-AA-GG, YYYY.AA.GG, YYYY/AA/GG
+        m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+        if (m) {
+          return {
+            year: parseInt(m[1], 10),
+            month: parseInt(m[2], 10),
+            day: parseInt(m[3], 10)
+          };
+        }
+
+        // AA.YYYY
+        m = s.match(/^(\d{1,2})[./-](\d{4})$/);
+        if (m) {
+          return {
+            year: parseInt(m[2], 10),
+            month: parseInt(m[1], 10),
+            day: null
+          };
+        }
+
+        // YYYY-AA
+        m = s.match(/^(\d{4})[./-](\d{1,2})$/);
+        if (m) {
+          return {
+            year: parseInt(m[1], 10),
+            month: parseInt(m[2], 10),
+            day: null
+          };
+        }
+
+        // Yalnızca yıl veya içinde 4 haneli yıl geçen ifade
+        const yMatch = s.match(/\d{4}/);
+        if (yMatch) {
+          return { year: parseInt(yMatch[0], 10), month: null, day: null };
+        }
+        return null;
+      }
+
+      /**
+       * Tarihi GG.AA.YYYY biçiminde standartlaştırır (yalnızca yıl varsa yılı korur).
+       */
+      function formatDateDMY(dateStr) {
+        const s = String(dateStr || '').trim();
+        if (!s) return '';
+        const p = parseDateParts(s);
+        if (!p || !p.year) return s;
+        if (p.day && p.month) {
+          return `${String(p.day).padStart(2, '0')}.${String(p.month).padStart(2, '0')}.${p.year}`;
+        }
+        if (p.month) {
+          return `${String(p.month).padStart(2, '0')}.${p.year}`;
+        }
+        return s;
+      }
+
       function extractYear(dateStr) {
-        const m = String(dateStr || '').match(/\d{4}/);
-        return m ? parseInt(m[0], 10) : null;
+        const p = parseDateParts(dateStr);
+        return p ? p.year : null;
       }
 
       function getBirthSortKey(dateStr) {
-        const s = String(dateStr || '').trim();
-        const full = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (full) {
-          return parseInt(full[1], 10) * 10000 + parseInt(full[2], 10) * 100 + parseInt(full[3], 10);
-        }
-        const ym = s.match(/^(\d{4})-(\d{1,2})/);
-        if (ym) {
-          return parseInt(ym[1], 10) * 10000 + parseInt(ym[2], 10) * 100 + 99;
-        }
-        const y = extractYear(s);
-        return y !== null ? y * 10000 + 9999 : Number.POSITIVE_INFINITY;
+        const p = parseDateParts(dateStr);
+        if (!p || !p.year) return Number.POSITIVE_INFINITY;
+        return p.year * 10000 + (p.month || 99) * 100 + (p.day || 99);
       }
 
       function compareByBirthDate(a, b) {
@@ -1490,33 +1580,25 @@
       }
 
       function calculateAge(p) {
-        const bYear = extractYear(p.birthDate);
-        if (!bYear) return null;
-        const bMatch = String(p.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const bp = parseDateParts(p.birthDate);
+        if (!bp || !bp.year) return null;
 
         if (p.isAlive !== false) {
           const now = new Date();
-          let age = now.getFullYear() - bYear;
-          if (bMatch) {
-            const bM = parseInt(bMatch[2], 10);
-            const bD = parseInt(bMatch[3], 10);
-            if (now.getMonth() + 1 < bM || (now.getMonth() + 1 === bM && now.getDate() < bD)) {
+          let age = now.getFullYear() - bp.year;
+          if (bp.month && bp.day) {
+            if (now.getMonth() + 1 < bp.month || (now.getMonth() + 1 === bp.month && now.getDate() < bp.day)) {
               age -= 1;
             }
           }
           return Math.max(0, age);
         }
 
-        const dYear = extractYear(p.deathDate);
-        if (!dYear) return null;
-        let age = dYear - bYear;
-        const dMatch = String(p.deathDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (bMatch && dMatch) {
-          const bM = parseInt(bMatch[2], 10);
-          const bD = parseInt(bMatch[3], 10);
-          const dM = parseInt(dMatch[2], 10);
-          const dD = parseInt(dMatch[3], 10);
-          if (dM < bM || (dM === bM && dD < bD)) age -= 1;
+        const dp = parseDateParts(p.deathDate);
+        if (!dp || !dp.year) return null;
+        let age = dp.year - bp.year;
+        if (bp.month && bp.day && dp.month && dp.day) {
+          if (dp.month < bp.month || (dp.month === bp.month && dp.day < bp.day)) age -= 1;
         }
         return Math.max(0, age);
       }
@@ -1655,9 +1737,6 @@
 
       /* ----------------------------------------------------------------------
          SOYAĞACI YERLEŞİM MOTORU (Simetrik Dengeleme — PAVA + Çift Yönlü Gevşetme)
-         - Kardeşler doğum tarihine göre soldan sağa büyükten küçüğe dizilir.
-         - Her ebeveyn çifti kendi çocuklarının üstüne, her çocuk/kardeş grubu da
-           kendi anne-babasının altına simetrik olarak dengelenir.
          ---------------------------------------------------------------------- */
       function computeLayoutForFocal(targetFocalId) {
         const nodes = [];
@@ -1729,7 +1808,6 @@
           return f || m ? `${f}|${m}` : '';
         }
 
-        // Bir satırdaki kişileri 1. eşleriyle çift (unit) haline getirir
         function buildUnitsForRow(gen) {
           const list = rows.get(gen) || [];
           const placed = new Set();
@@ -1759,7 +1837,6 @@
               }
             }
 
-            // Çift içi sıralama: gen >= 0 ise kan bağı olan sola; gen < 0 veya ikisi de kan bağıysa Erkek sola Kadın sağa
             if (members.length === 2) {
               const m0HasP = Boolean(getPersonParentKey(members[0]));
               const m1HasP = Boolean(getPersonParentKey(members[1]));
@@ -1790,7 +1867,6 @@
           return units;
         }
 
-        // Ağırlıklı Blok Birleştirme (PAVA): Çakışan birimleri kendi ağırlık merkezleri etrafında simetrik açar
         function packRowSymmetrically(units, gap) {
           if (!units || units.length === 0) return;
           const stack = [];
@@ -1896,12 +1972,10 @@
           return (Math.min(...xs) + Math.max(...xs)) / 2;
         }
 
-        // 1) Tüm satırların birimlerini oluştur
         sortedGens.forEach((gen) => {
           rowUnits.set(gen, buildUnitsForRow(gen));
         });
 
-        // 2) BAŞLANGIÇ YERLEŞİMİ: Odak kuşak (gen = 0)
         if (rowUnits.has(0)) {
           const units0 = rowUnits.get(0);
           units0.sort((a, b) => {
@@ -1920,7 +1994,6 @@
           syncRowPositions(units0);
         }
 
-        // 3) BAŞLANGIÇ YERLEŞİMİ: Üst kuşaklar (gen = -1, -2, -3...) — aşağıdan yukarıya sıralama
         const upGens = sortedGens.filter((g) => g < 0).sort((a, b) => b - a);
         upGens.forEach((gen) => {
           const units = rowUnits.get(gen);
@@ -1929,7 +2002,6 @@
             u._childX = computeUnitChildTarget(u, gen + 1);
           });
 
-          // Alt kuşakta çocuğu olmayan kardeşleri (amca, hala, dayı, teyze) kendi kan bağı kardeşinin yanına bağla
           units.forEach((u) => {
             if (u._childX == null && u.parentKeys.length > 0) {
               const sib = units.find(
@@ -1939,7 +2011,6 @@
                   o.parentKeys.some((pk) => u.parentKeys.includes(pk))
               );
               if (sib) {
-                // Evli kardeş sağdaki eşse kardeşleri sağına, soldaki eşse soluna yerleşsin
                 const sibMemberIdx = sib.members.findIndex((m) =>
                   u.parentKeys.includes(getPersonParentKey(m))
                 );
@@ -1964,7 +2035,6 @@
           syncRowPositions(units);
         });
 
-        // 4) BAŞLANGIÇ YERLEŞİMİ: Alt kuşaklar (gen = 1, 2, 3...) — yukarıdan aşağıya sıralama
         const downGens = sortedGens.filter((g) => g > 0).sort((a, b) => a - b);
         downGens.forEach((gen) => {
           const units = rowUnits.get(gen);
@@ -1987,17 +2057,13 @@
           syncRowPositions(units);
         });
 
-        // 5) ÇİFT YÖNLÜ SİMETRİK DENGELEME (6 tur: Yukarıdan-Aşağıya + Aşağıdan-Yukarıya)
-        // Bu adım üstteki geniş aile kollarıyla alttaki çiftleri birbirine tam hizalar.
         for (let pass = 0; pass < 6; pass++) {
-          // Yukarıdan aşağıya geçiş
           sortedGens.forEach((gen) => {
             const units = rowUnits.get(gen);
             units.forEach((u) => {
               const pTarget = computeUnitParentTarget(u);
               const cTarget = computeUnitChildTarget(u, gen + 1);
               if (pTarget != null && cTarget != null) {
-                // Üst soyda ebeveyn kolları daha geniş olduğu için üst hizaya biraz daha ağırlık ver
                 u.targetCenter = gen < 0 ? pTarget * 0.65 + cTarget * 0.35 : pTarget * 0.55 + cTarget * 0.45;
                 u.weight = 2;
               } else if (pTarget != null) {
@@ -2015,7 +2081,6 @@
             syncRowPositions(units);
           });
 
-          // Aşağıdan yukarıya geçiş
           [...sortedGens].reverse().forEach((gen) => {
             const units = rowUnits.get(gen);
             units.forEach((u) => {
@@ -2040,7 +2105,6 @@
           });
         }
 
-        // Son olarak alt kuşakları (gen >= 0) kendi ebeveynlerinin tam ortasına oturt
         sortedGens
           .filter((g) => g >= 0)
           .forEach((gen) => {
@@ -2060,7 +2124,6 @@
               }
             });
 
-            // Kardeş bloklarını tek bütün olarak PAVA ile yerleştir (kardeş grubu anne-babasına tam ortalansın)
             const metaUnits = blocks.map((b) => ({
               _block: b,
               width:
@@ -2080,7 +2143,6 @@
             syncRowPositions(units);
           });
 
-        // 6) Nihai node listesini üret
         sortedGens.forEach((gen) => {
           const y = BASE_Y + gen * ROW_GAP;
           rowUnits.get(gen).forEach((u) => {
@@ -2174,7 +2236,6 @@
         }
         emptyEl.classList.add('hidden');
 
-        // Kanvası ağaç büyüdükçe dinamik genişlet
         const maxRight = Math.max(
           ...layoutNodes.map((n) => n.x + CARD_W),
           unlinkedBounds ? unlinkedBounds.x + unlinkedBounds.w : 0
@@ -2220,7 +2281,6 @@
           familyGroups.get(key).children.push(n);
         });
 
-        // Aynı iki kuşak arasındaki yatay hatlar çakışırsa ayrı şeritlere (lane) ayır
         const rowLaneTracker = new Map();
 
         familyGroups.forEach(({ fNode, mNode, children }) => {
@@ -2592,6 +2652,9 @@
             `
             : '';
 
+        const birthDisp = formatDateDMY(p.birthDate) || '?';
+        const deathDisp = formatDateDMY(p.deathDate) || '?';
+
         document.getElementById('drawer-body').innerHTML = `
           <div class="flex items-start gap-4">
             <div class="w-16 h-16 shrink-0 border flex items-center justify-center font-display text-2xl font-bold overflow-hidden" style="background-color: var(--accent-soft); color: var(--accent); border-color: var(--accent); border-radius: var(--radius-avatar);">
@@ -2607,7 +2670,7 @@
           <div class="space-y-2.5 pt-4 border-t" style="border-color: var(--border-subtle);">
             <div class="p-3 border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
               <div class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Doğum</div>
-              <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(p.birthDate || '?')} ${p.isAlive !== false && age !== null ? `(${age} yaş)` : ''}</div>
+              <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(birthDisp)} ${p.isAlive !== false && age !== null ? `(${age} yaş)` : ''}</div>
               <div class="text-xs mt-0.5" style="color: var(--text-secondary);">${escapeHtml(p.birthPlace || 'Yer bilinmiyor')}</div>
               ${buildMapButtons(p.birthCoords)}
             </div>
@@ -2617,7 +2680,7 @@
                 ? `
                   <div class="p-3 border" style="background-color: var(--bg-chip); border-color: var(--border-subtle); border-radius: var(--radius-btn);">
                     <div class="font-mono-theme text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">Vefat</div>
-                    <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(p.deathDate || '?')} ${age !== null ? `(Vefat yaşı: ${age})` : ''}</div>
+                    <div class="font-mono-theme text-xs font-medium mt-1">${escapeHtml(deathDisp)} ${age !== null ? `(Vefat yaşı: ${age})` : ''}</div>
                     <div class="text-xs mt-0.5" style="color: var(--text-secondary);">${escapeHtml(p.deathPlace || 'Yer bilinmiyor')}</div>
                     ${buildMapButtons(p.deathCoords)}
                   </div>
@@ -3333,6 +3396,17 @@
       function openPersonModal(personId = null) {
         const p = personId ? getPerson(personId) : null;
         state.pendingLinkChildId = null;
+        state.quickLinkContext = null;
+
+        const modeTabs = document.getElementById('quick-link-mode-tabs');
+        const existingPanel = document.getElementById('existing-link-panel');
+        const formFields = document.getElementById('person-form-fields');
+        const formFooter = document.getElementById('person-form-footer');
+        if (modeTabs) modeTabs.classList.add('hidden');
+        if (existingPanel) existingPanel.classList.add('hidden');
+        if (formFields) formFields.classList.remove('hidden');
+        if (formFooter) formFooter.classList.remove('hidden');
+
         const banner = document.getElementById('f-quick-link-banner');
         if (banner) {
           banner.classList.add('hidden');
@@ -3348,10 +3422,10 @@
         document.getElementById('f-gender').value = p ? p.gender || 'M' : 'M';
         document.getElementById('f-isAlive').checked = p ? p.isAlive !== false : true;
         document.getElementById('f-photoUrl').value = p ? p.photoUrl || '' : '';
-        document.getElementById('f-birthDate').value = p ? p.birthDate || '' : '';
+        document.getElementById('f-birthDate').value = p ? formatDateDMY(p.birthDate || '') : '';
         document.getElementById('f-birthPlace').value = p ? p.birthPlace || '' : '';
         document.getElementById('f-birthCoords').value = p ? p.birthCoords || '' : '';
-        document.getElementById('f-deathDate').value = p ? p.deathDate || '' : '';
+        document.getElementById('f-deathDate').value = p ? formatDateDMY(p.deathDate || '') : '';
         document.getElementById('f-deathPlace').value = p ? p.deathPlace || '' : '';
         document.getElementById('f-deathCoords').value = p ? p.deathCoords || '' : '';
         document.getElementById('f-gravePlace').value = p ? p.gravePlace || '' : '';
@@ -3374,13 +3448,165 @@
         document.getElementById('person-modal').classList.remove('hidden');
       }
 
-      /**
-       * Seçili kişi kartından tek tıkla Anne/Baba, Eş, Kardeş veya Çocuk ekleme akışını önceden doldurur.
-       */
+      function setQuickLinkMode(mode) {
+        const isExisting = mode === 'existing';
+        document.getElementById('tab-person-new').classList.toggle('active', !isExisting);
+        document.getElementById('tab-person-existing').classList.toggle('active', isExisting);
+        document.getElementById('existing-link-panel').classList.toggle('hidden', !isExisting);
+        document.getElementById('person-form-fields').classList.toggle('hidden', isExisting);
+        document.getElementById('person-form-footer').classList.toggle('hidden', isExisting);
+
+        if (isExisting) {
+          renderExistingLinkList();
+          document.getElementById('existing-link-search').focus();
+        } else {
+          document.getElementById('f-fullName').focus();
+        }
+      }
+
+      function renderExistingLinkList() {
+        const ctx = state.quickLinkContext;
+        if (!ctx) return;
+        const ref = getPerson(ctx.refId);
+        if (!ref) return;
+
+        const listEl = document.getElementById('existing-link-list');
+        const descEl = document.getElementById('existing-link-desc');
+        const q = normalizeTR(document.getElementById('existing-link-search').value);
+
+        const descMap = {
+          parent: `"${ref.fullName}" kişisinin annesi veya babası olarak bağlamak istediğiniz mevcut kaydı seçin (cinsiyetine göre otomatik atanır).`,
+          spouse: `"${ref.fullName}" kişisinin eşi olarak bağlamak istediğiniz mevcut kaydı seçin.`,
+          sibling: `"${ref.fullName}" kişisinin kardeşi olarak bağlamak istediğiniz mevcut kaydı seçin (anne-baba kaydı ortaklaştırılır).`,
+          child: `"${ref.fullName}" kişisinin çocuğu olarak bağlamak istediğiniz mevcut kaydı seçin.`
+        };
+        descEl.textContent = descMap[ctx.type] || '';
+
+        const candidates = state.people
+          .filter((p) => {
+            if (p.id === ref.id) return false;
+            if (ctx.type === 'parent') {
+              if (p.id === ref.fatherId || p.id === ref.motherId) return false;
+              if (p.fatherId === ref.id || p.motherId === ref.id) return false;
+            } else if (ctx.type === 'spouse') {
+              if (p.gender === ref.gender) return false;
+              if (Array.isArray(ref.spouseIds) && ref.spouseIds.includes(p.id)) return false;
+            } else if (ctx.type === 'sibling') {
+              const sameFather = ref.fatherId && p.fatherId === ref.fatherId;
+              const sameMother = ref.motherId && p.motherId === ref.motherId;
+              if (sameFather && sameMother) return false;
+              if (p.id === ref.fatherId || p.id === ref.motherId) return false;
+              if (p.fatherId === ref.id || p.motherId === ref.id) return false;
+            } else if (ctx.type === 'child') {
+              if (p.fatherId === ref.id || p.motherId === ref.id) return false;
+              if (p.id === ref.fatherId || p.id === ref.motherId) return false;
+            }
+            if (!q) return true;
+            return normalizeTR(`${p.fullName} ${p.nickname} ${p.birthPlace} ${p.birthDate}`).includes(q);
+          })
+          .sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr'));
+
+        if (candidates.length === 0) {
+          listEl.innerHTML = `<div class="p-5 text-center text-xs border border-dashed" style="border-color: var(--border-subtle); color: var(--text-muted); border-radius: var(--radius-btn);">Bağlanabilecek uygun mevcut kayıt bulunamadı.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = candidates
+          .map(
+            (p) => `
+            <div class="p-2.5 border flex items-center justify-between gap-2.5" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn);">
+              <div class="min-w-0">
+                <div class="font-display text-sm font-bold truncate">${escapeHtml(p.fullName)}</div>
+                <div class="font-mono-theme text-[10px] truncate" style="color: var(--text-muted);">${escapeHtml(formatPersonIdentity(p))}</div>
+              </div>
+              <button type="button" data-link-existing="${p.id}" class="primary-btn px-3 py-1.5 text-xs shrink-0">Bağla</button>
+            </div>
+          `
+          )
+          .join('');
+
+        listEl.querySelectorAll('[data-link-existing]').forEach((btn) => {
+          btn.addEventListener('click', () => linkExistingPerson(btn.dataset.linkExisting));
+        });
+      }
+
+      async function linkExistingPerson(targetId) {
+        const ctx = state.quickLinkContext;
+        if (!ctx) return;
+        const ref = getPerson(ctx.refId);
+        const target = getPerson(targetId);
+        if (!ref || !target) return;
+
+        try {
+          if (ctx.type === 'child') {
+            const updatedTarget = { ...target };
+            const primarySpouseId = Array.isArray(ref.spouseIds) && ref.spouseIds[0] ? ref.spouseIds[0] : '';
+            if (ref.gender === 'M') {
+              updatedTarget.fatherId = ref.id;
+              if (!updatedTarget.motherId && primarySpouseId) updatedTarget.motherId = primarySpouseId;
+            } else {
+              updatedTarget.motherId = ref.id;
+              if (!updatedTarget.fatherId && primarySpouseId) updatedTarget.fatherId = primarySpouseId;
+            }
+            await savePersonToCloud(updatedTarget);
+            showToast(`"${target.fullName}" çocuk olarak bağlandı.`);
+          } else if (ctx.type === 'parent') {
+            const updatedRef = { ...ref };
+            const otherParentId = target.gender === 'M' ? ref.motherId : ref.fatherId;
+            if (target.gender === 'M') updatedRef.fatherId = target.id;
+            else updatedRef.motherId = target.id;
+            await savePersonToCloud(updatedRef);
+
+            if (otherParentId && otherParentId !== target.id) {
+              const targetSpouses = Array.isArray(target.spouseIds) ? [...target.spouseIds] : [];
+              if (!targetSpouses.includes(otherParentId)) {
+                const updatedTarget = { ...target, spouseIds: [...targetSpouses, otherParentId] };
+                await savePersonToCloud(updatedTarget);
+                await syncSymmetricSpousesCloud(updatedTarget.id, updatedTarget.spouseIds);
+              }
+            }
+            showToast(`"${target.fullName}" ${target.gender === 'M' ? 'baba' : 'anne'} olarak bağlandı.`);
+          } else if (ctx.type === 'spouse') {
+            const refSpouses = Array.isArray(ref.spouseIds) ? [...ref.spouseIds] : [];
+            if (!refSpouses.includes(target.id)) refSpouses.push(target.id);
+            await savePersonToCloud({ ...ref, spouseIds: refSpouses });
+            await syncSymmetricSpousesCloud(ref.id, refSpouses);
+            showToast(`"${target.fullName}" eş olarak bağlandı.`);
+          } else if (ctx.type === 'sibling') {
+            const sharedFather = ref.fatherId || target.fatherId || '';
+            const sharedMother = ref.motherId || target.motherId || '';
+            if (!sharedFather && !sharedMother) {
+              showToast('Kardeş bağı için iki kişiden en az birinin anne veya babası kayıtlı olmalıdır.');
+              return;
+            }
+            if (ref.fatherId !== sharedFather || ref.motherId !== sharedMother) {
+              await savePersonToCloud({ ...ref, fatherId: sharedFather, motherId: sharedMother });
+            }
+            if (target.fatherId !== sharedFather || target.motherId !== sharedMother) {
+              await savePersonToCloud({ ...target, fatherId: sharedFather, motherId: sharedMother });
+            }
+            showToast(`"${target.fullName}" kardeş olarak bağlandı.`);
+          }
+
+          document.getElementById('person-modal').classList.add('hidden');
+          setTimeout(() => {
+            openDrawer(ref.id);
+            if (state.activeView === 'tree') centerOnNode(ref.id);
+          }, 120);
+        } catch (err) {
+          console.error(err);
+          showToast('Bağlantı kaydedilirken hata oluştu.');
+        }
+      }
+
       function openQuickAddPerson(relationType, refPersonId) {
         const ref = getPerson(refPersonId);
         if (!ref) return;
         openPersonModal(null);
+
+        state.quickLinkContext = { type: relationType, refId: ref.id };
+        document.getElementById('quick-link-mode-tabs').classList.remove('hidden');
+        document.getElementById('existing-link-search').value = '';
 
         const banner = document.getElementById('f-quick-link-banner');
         const titleEl = document.getElementById('person-modal-title');
@@ -3417,7 +3643,7 @@
           banner.classList.remove('hidden');
         }
 
-        document.getElementById('f-fullName').focus();
+        setQuickLinkMode('new');
       }
 
       function compressImageFile(file, callback) {
@@ -3759,6 +3985,12 @@
         });
 
         // Kişi Modalı
+        document.getElementById('tab-person-new').addEventListener('click', () => setQuickLinkMode('new'));
+        document.getElementById('tab-person-existing').addEventListener('click', () => setQuickLinkMode('existing'));
+        document.getElementById('existing-link-search').addEventListener('input', renderExistingLinkList);
+        document.getElementById('existing-link-search').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        });
         document.getElementById('btn-close-person-modal').addEventListener('click', () => {
           document.getElementById('person-modal').classList.add('hidden');
         });
@@ -3843,10 +4075,10 @@
             gender: document.getElementById('f-gender').value,
             isAlive,
             photoUrl: document.getElementById('f-photoUrl').value.trim(),
-            birthDate: document.getElementById('f-birthDate').value.trim(),
+            birthDate: formatDateDMY(document.getElementById('f-birthDate').value),
             birthPlace: document.getElementById('f-birthPlace').value.trim(),
             birthCoords: document.getElementById('f-birthCoords').value.trim(),
-            deathDate: isAlive ? '' : document.getElementById('f-deathDate').value.trim(),
+            deathDate: isAlive ? '' : formatDateDMY(document.getElementById('f-deathDate').value),
             deathPlace: isAlive ? '' : document.getElementById('f-deathPlace').value.trim(),
             deathCoords: isAlive ? '' : document.getElementById('f-deathCoords').value.trim(),
             gravePlace: isAlive ? '' : document.getElementById('f-gravePlace').value.trim(),
@@ -3864,7 +4096,6 @@
             await savePersonToCloud(record);
             await syncSymmetricSpousesCloud(record.id, record.spouseIds);
 
-            // Hızlı "Anne/Baba Ekle" ile açıldıysa çocuğu ve diğer ebeveyni otomatik bağla
             if (state.pendingLinkChildId) {
               const child = getPerson(state.pendingLinkChildId);
               if (child) {
@@ -3874,7 +4105,6 @@
                 else updatedChild.motherId = record.id;
                 await savePersonToCloud(updatedChild);
 
-                // Çocuğun diğer ebeveyni zaten kayıtlıysa, iki ebeveyni otomatik eş olarak bağla
                 if (otherParentId && !record.spouseIds.includes(otherParentId)) {
                   const updatedParent = { ...record, spouseIds: [...record.spouseIds, otherParentId] };
                   await savePersonToCloud(updatedParent);
