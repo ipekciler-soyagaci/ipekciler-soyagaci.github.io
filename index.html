@@ -312,6 +312,12 @@
       z-index: 30;
     }
 
+    .person-card.on-path {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-card);
+      z-index: 15;
+    }
+
     .person-card .gender-bar {
       position: absolute;
       left: 0;
@@ -1796,11 +1802,87 @@
         });
 
         const sortedGens = Array.from(rows.keys()).sort((a, b) => a - b);
-        const ROW_GAP = 208;
-        const PAIR_GAP = 42;
-        const GROUP_GAP = 72;
+        const ROW_GAP = 224;
+        const PAIR_GAP = 38;
+        const SIBLING_GAP = 56;
+        const INLAW_GAP = 148;
+        const BRANCH_GAP = 238;
         const CENTER_X = 1800;
         const BASE_Y = 960;
+
+        // Her kişinin alt soyundaki kişileri ve kuşaklarını önbelleğe al (dal ayrımı için)
+        const childrenByParent = new Map();
+        state.people.forEach((p) => {
+          if (!genMap.has(p.id)) return;
+          [p.fatherId, p.motherId].forEach((pid) => {
+            if (!pid || !genMap.has(pid)) return;
+            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+            childrenByParent.get(pid).push(p.id);
+          });
+        });
+
+        const descendantGenCache = new Map();
+        function getDescendantsMap(personId) {
+          if (descendantGenCache.has(personId)) return descendantGenCache.get(personId);
+          const map = new Map();
+          const q = [personId];
+          while (q.length > 0) {
+            const cur = q.shift();
+            const kids = childrenByParent.get(cur) || [];
+            kids.forEach((cid) => {
+              if (!map.has(cid)) {
+                map.set(cid, genMap.get(cid));
+                q.push(cid);
+              }
+            });
+          }
+          descendantGenCache.set(personId, map);
+          return map;
+        }
+
+        function getUnitDescendants(u) {
+          if (u._descMap) return u._descMap;
+          const merged = new Map();
+          u.members.forEach((m) => {
+            const dm = getDescendantsMap(m.id);
+            dm.forEach((g, id) => {
+              if (!merged.has(id) || g < merged.get(id)) merged.set(id, g);
+            });
+          });
+          u._descMap = merged;
+          return merged;
+        }
+
+        /**
+         * İki komşu birim arasındaki boşluğu akrabalık mesafesine göre belirler:
+         * - Aynı anne-babanın çocukları (kardeşler): sıkı (56px)
+         * - Dünürler (1 kuşak aşağıda evlenen aileler): ferah (148px)
+         * - Farklı ana soy kolları (2+ kuşak aşağıda birleşen dallar): geniş (238px - 340px)
+         */
+        function getUnitGap(u1, u2) {
+          if (!u1 || !u2) return SIBLING_GAP;
+          if (u1.parentKey && u1.parentKey === u2.parentKey) return SIBLING_GAP;
+
+          if (u1.gen < 0) {
+            const d1 = getUnitDescendants(u1);
+            const d2 = getUnitDescendants(u2);
+            let minCommonGen = Infinity;
+            d1.forEach((g, id) => {
+              if (d2.has(id)) {
+                const cg = Math.min(g, d2.get(id));
+                if (cg < minCommonGen) minCommonGen = cg;
+              }
+            });
+            if (minCommonGen !== Infinity) {
+              const dist = minCommonGen - u1.gen;
+              if (dist <= 2) return INLAW_GAP;
+              return Math.min(340, INLAW_GAP + (dist - 2) * 95);
+            }
+            return BRANCH_GAP;
+          }
+
+          return INLAW_GAP;
+        }
 
         function getPersonParentKey(p) {
           const f = p.fatherId && genMap.has(p.fatherId) ? p.fatherId : '';
@@ -1867,8 +1949,9 @@
           return units;
         }
 
-        function packRowSymmetrically(units, gap) {
+        function packRowSymmetrically(units, gapOrFn) {
           if (!units || units.length === 0) return;
+          const getGap = typeof gapOrFn === 'function' ? gapOrFn : () => gapOrFn;
           const stack = [];
 
           units.forEach((u) => {
@@ -1883,13 +1966,14 @@
             while (stack.length >= 2) {
               const prev = stack[stack.length - 2];
               const curr = stack[stack.length - 1];
+              const g = getGap(prev.units[prev.units.length - 1], curr.units[0]);
               const prevRight = prev.idealCenter + prev.width / 2;
               const currLeft = curr.idealCenter - curr.width / 2;
 
-              if (prevRight + gap > currLeft) {
+              if (prevRight + g > currLeft) {
                 stack.pop();
                 stack.pop();
-                const mergedW = prev.width + gap + curr.width;
+                const mergedW = prev.width + g + curr.width;
                 const ideal1 = prev.idealCenter + (mergedW / 2 - prev.width / 2);
                 const ideal2 = curr.idealCenter - (mergedW / 2 - curr.width / 2);
                 const totalW = prev.weight + curr.weight;
@@ -1909,9 +1993,11 @@
 
           stack.forEach((b) => {
             let cursorX = b.idealCenter - b.width / 2;
-            b.units.forEach((u) => {
+            b.units.forEach((u, idx) => {
               u.centerX = cursorX + u.width / 2;
-              cursorX += u.width + gap;
+              if (idx < b.units.length - 1) {
+                cursorX += u.width + getGap(u, b.units[idx + 1]);
+              }
             });
           });
         }
@@ -1990,7 +2076,7 @@
             u.targetCenter = CENTER_X;
             u.weight = 1;
           });
-          packRowSymmetrically(units0, GROUP_GAP);
+          packRowSymmetrically(units0, getUnitGap);
           syncRowPositions(units0);
         }
 
@@ -2031,7 +2117,7 @@
             u.targetCenter = u._childX != null ? u._childX : CENTER_X;
             u.weight = u._childX != null ? 1.5 : 1;
           });
-          packRowSymmetrically(units, GROUP_GAP);
+          packRowSymmetrically(units, getUnitGap);
           syncRowPositions(units);
         });
 
@@ -2053,18 +2139,18 @@
             u.targetCenter = u._parentX != null ? u._parentX : CENTER_X;
             u.weight = 1;
           });
-          packRowSymmetrically(units, GROUP_GAP);
+          packRowSymmetrically(units, getUnitGap);
           syncRowPositions(units);
         });
 
-        for (let pass = 0; pass < 6; pass++) {
+        for (let pass = 0; pass < 8; pass++) {
           sortedGens.forEach((gen) => {
             const units = rowUnits.get(gen);
             units.forEach((u) => {
               const pTarget = computeUnitParentTarget(u);
               const cTarget = computeUnitChildTarget(u, gen + 1);
               if (pTarget != null && cTarget != null) {
-                u.targetCenter = gen < 0 ? pTarget * 0.65 + cTarget * 0.35 : pTarget * 0.55 + cTarget * 0.45;
+                u.targetCenter = gen < 0 ? pTarget * 0.72 + cTarget * 0.28 : pTarget * 0.55 + cTarget * 0.45;
                 u.weight = 2;
               } else if (pTarget != null) {
                 u.targetCenter = pTarget;
@@ -2077,7 +2163,7 @@
                 u.weight = 0.8;
               }
             });
-            packRowSymmetrically(units, GROUP_GAP);
+            packRowSymmetrically(units, getUnitGap);
             syncRowPositions(units);
           });
 
@@ -2087,7 +2173,7 @@
               const pTarget = computeUnitParentTarget(u);
               const cTarget = computeUnitChildTarget(u, gen + 1);
               if (pTarget != null && cTarget != null) {
-                u.targetCenter = pTarget * 0.5 + cTarget * 0.5;
+                u.targetCenter = gen < 0 ? pTarget * 0.65 + cTarget * 0.35 : pTarget * 0.5 + cTarget * 0.5;
                 u.weight = 2;
               } else if (cTarget != null) {
                 u.targetCenter = cTarget;
@@ -2100,7 +2186,7 @@
                 u.weight = 0.8;
               }
             });
-            packRowSymmetrically(units, GROUP_GAP);
+            packRowSymmetrically(units, getUnitGap);
             syncRowPositions(units);
           });
         }
@@ -2128,16 +2214,16 @@
               _block: b,
               width:
                 b.units.reduce((acc, u) => acc + u.width, 0) +
-                Math.max(0, b.units.length - 1) * GROUP_GAP,
+                Math.max(0, b.units.length - 1) * SIBLING_GAP,
               targetCenter: b.targetCenter,
               weight: b.units.length
             }));
-            packRowSymmetrically(metaUnits, GROUP_GAP);
+            packRowSymmetrically(metaUnits, INLAW_GAP);
             metaUnits.forEach((mu) => {
               let cx = mu.centerX - mu.width / 2;
               mu._block.units.forEach((u) => {
                 u.centerX = cx + u.width / 2;
-                cx += u.width + GROUP_GAP;
+                cx += u.width + SIBLING_GAP;
               });
             });
             syncRowPositions(units);
@@ -2268,6 +2354,11 @@
 
         const nodeMap = new Map(layoutNodes.map((n) => [n.id, n]));
         const svgNS = 'http://www.w3.org/2000/svg';
+        const baseLayer = document.createElementNS(svgNS, 'g');
+        const activeLayer = document.createElementNS(svgNS, 'g');
+        svgEl.appendChild(baseLayer);
+        svgEl.appendChild(activeLayer);
+
         const drawnSpousePairs = new Set();
 
         const familyGroups = new Map();
@@ -2281,14 +2372,107 @@
           familyGroups.get(key).children.push(n);
         });
 
+        // Seçili kişiden odak kişiye kadar olan en kısa akrabalık yolunu (BFS) hesapla
+        const focalNode = layoutNodes.find((n) => n.isFocal) || null;
+        const isFocalSelected = Boolean(state.selectedId && focalNode && state.selectedId === focalNode.id);
+        const pathPersonIds = new Set();
+        const pathGroupEdges = new Map();
+        const pathSpousePairs = new Set();
+
+        if (state.selectedId && focalNode && nodeMap.has(state.selectedId) && !isFocalSelected) {
+          const adj = new Map();
+          const addAdj = (u, v) => {
+            if (!adj.has(u)) adj.set(u, new Set());
+            if (!adj.has(v)) adj.set(v, new Set());
+            adj.get(u).add(v);
+            adj.get(v).add(u);
+          };
+
+          familyGroups.forEach(({ fNode, mNode, children }, key) => {
+            const fgId = `fg:${key}`;
+            if (fNode) addAdj(fNode.id, fgId);
+            if (mNode) addAdj(mNode.id, fgId);
+            children.forEach((c) => addAdj(c.id, fgId));
+          });
+
+          layoutNodes.forEach((node) => {
+            if (node.isUnlinked || !Array.isArray(node.person.spouseIds) || !node.person.spouseIds.length) return;
+            const sid = node.person.spouseIds[0];
+            const spNode = nodeMap.get(sid);
+            if (!spNode || spNode.isUnlinked || spNode.gen !== node.gen || spNode.y !== node.y) return;
+            const left = node.x < spNode.x ? node : spNode;
+            const right = node.x < spNode.x ? spNode : node;
+            if (Math.abs(right.x - (left.x + CARD_W)) > 80) return;
+            addAdj(node.id, spNode.id);
+          });
+
+          const prev = new Map();
+          const q = [state.selectedId];
+          prev.set(state.selectedId, null);
+
+          while (q.length > 0) {
+            const cur = q.shift();
+            if (cur === focalNode.id) break;
+            const neighbors = adj.get(cur);
+            if (!neighbors) continue;
+            neighbors.forEach((nxt) => {
+              if (!prev.has(nxt)) {
+                prev.set(nxt, cur);
+                q.push(nxt);
+              }
+            });
+          }
+
+          if (prev.has(focalNode.id)) {
+            const path = [];
+            let cur = focalNode.id;
+            while (cur !== null) {
+              path.push(cur);
+              cur = prev.get(cur);
+            }
+            path.reverse();
+
+            for (let i = 0; i < path.length; i++) {
+              const u = path[i];
+              if (!u.startsWith('fg:')) pathPersonIds.add(u);
+              if (i + 1 < path.length) {
+                const v = path[i + 1];
+                if (u.startsWith('fg:')) {
+                  const gk = u.slice(3);
+                  if (!pathGroupEdges.has(gk)) pathGroupEdges.set(gk, new Set());
+                  pathGroupEdges.get(gk).add(v);
+                } else if (v.startsWith('fg:')) {
+                  const gk = v.slice(3);
+                  if (!pathGroupEdges.has(gk)) pathGroupEdges.set(gk, new Set());
+                  pathGroupEdges.get(gk).add(u);
+                } else {
+                  pathSpousePairs.add([u, v].sort().join('|'));
+                }
+              }
+            }
+          }
+        }
+
+        const appendPath = (layer, d, cls) => {
+          const el = document.createElementNS(svgNS, 'path');
+          el.setAttribute('d', d);
+          el.setAttribute('class', cls);
+          layer.appendChild(el);
+        };
+
+        const appendDot = (layer, cx, cy, r, cls) => {
+          const el = document.createElementNS(svgNS, 'circle');
+          el.setAttribute('cx', cx);
+          el.setAttribute('cy', cy);
+          el.setAttribute('r', r);
+          el.setAttribute('class', cls);
+          layer.appendChild(el);
+        };
+
         const rowLaneTracker = new Map();
 
-        familyGroups.forEach(({ fNode, mNode, children }) => {
-          const isGroupActive =
-            state.selectedId &&
-            ((fNode && fNode.id === state.selectedId) ||
-              (mNode && mNode.id === state.selectedId) ||
-              children.some((c) => c.id === state.selectedId));
+        familyGroups.forEach(({ fNode, mNode, children }, key) => {
+          const groupPathIds = pathGroupEdges.get(key) || new Set();
 
           let originX, originY;
           const canPairParents =
@@ -2297,29 +2481,26 @@
             fNode.y === mNode.y &&
             Math.abs(Math.max(fNode.x, mNode.x) - (Math.min(fNode.x, mNode.x) + CARD_W)) <= 80;
 
-          if (canPairParents) {
-            const pairKey = [fNode.id, mNode.id].sort().join('|');
-            drawnSpousePairs.add(pairKey);
+          let leftParent = null;
+          let rightParent = null;
+          let pairKey = '';
+          let isDirectSpouseOnPath = false;
 
-            const left = fNode.x < mNode.x ? fNode : mNode;
-            const right = fNode.x < mNode.x ? mNode : fNode;
-            const yMid = left.y + CARD_H / 2;
-            const xStart = left.x + CARD_W;
-            const xEnd = right.x;
+          if (canPairParents) {
+            pairKey = [fNode.id, mNode.id].sort().join('|');
+            drawnSpousePairs.add(pairKey);
+            isDirectSpouseOnPath = pathSpousePairs.has(pairKey);
+
+            leftParent = fNode.x < mNode.x ? fNode : mNode;
+            rightParent = fNode.x < mNode.x ? mNode : fNode;
+            const yMid = leftParent.y + CARD_H / 2;
+            const xStart = leftParent.x + CARD_W;
+            const xEnd = rightParent.x;
             originX = (xStart + xEnd) / 2;
             originY = yMid;
 
-            const spLine = document.createElementNS(svgNS, 'path');
-            spLine.setAttribute('d', `M ${xStart} ${yMid} L ${xEnd} ${yMid}`);
-            spLine.setAttribute('class', `tree-line ${isGroupActive ? 'active' : ''}`);
-            svgEl.appendChild(spLine);
-
-            const dot = document.createElementNS(svgNS, 'circle');
-            dot.setAttribute('cx', originX);
-            dot.setAttribute('cy', originY);
-            dot.setAttribute('r', 4);
-            dot.setAttribute('class', `marriage-dot ${isGroupActive ? 'active' : ''}`);
-            svgEl.appendChild(dot);
+            appendPath(baseLayer, `M ${xStart} ${yMid} L ${xEnd} ${yMid}`, 'tree-line');
+            appendDot(baseLayer, originX, originY, 4, 'marriage-dot');
           } else {
             const single = fNode || mNode;
             originX = single.x + CARD_W / 2;
@@ -2350,40 +2531,78 @@
           const laneShift = laneIdx === 0 ? 0 : (laneIdx % 2 === 1 ? 1 : -1) * Math.ceil(laneIdx / 2) * 11;
           const busY = parentBottom + (childTop - parentBottom) / 2 + laneShift;
 
-          const stem = document.createElementNS(svgNS, 'path');
-          stem.setAttribute('d', `M ${originX} ${originY} L ${originX} ${busY}`);
-          stem.setAttribute('class', `tree-line ${isGroupActive ? 'active' : ''}`);
-          svgEl.appendChild(stem);
-
+          // Temel (pasif) çizgiler
+          appendPath(baseLayer, `M ${originX} ${originY} L ${originX} ${busY}`, 'tree-line');
           if (maxX - minX > 0.5) {
-            const bus = document.createElementNS(svgNS, 'path');
-            bus.setAttribute('d', `M ${minX} ${busY} L ${maxX} ${busY}`);
-            const busActive =
-              state.selectedId &&
-              ((fNode && fNode.id === state.selectedId) || (mNode && mNode.id === state.selectedId));
-            bus.setAttribute('class', `tree-line ${busActive ? 'active' : ''}`);
-            svgEl.appendChild(bus);
+            appendPath(baseLayer, `M ${minX} ${busY} L ${maxX} ${busY}`, 'tree-line');
           }
-
           children.forEach((c) => {
             const cx = c.x + CARD_W / 2;
-            const cActive =
-              state.selectedId &&
-              (state.selectedId === c.id ||
-                (fNode && fNode.id === state.selectedId) ||
-                (mNode && mNode.id === state.selectedId));
+            appendPath(baseLayer, `M ${cx} ${busY} L ${cx} ${c.y}`, 'tree-line');
+          });
 
-            if (state.selectedId === c.id && Math.abs(cx - originX) > 0.5) {
-              const seg = document.createElementNS(svgNS, 'path');
-              seg.setAttribute('d', `M ${originX} ${busY} L ${cx} ${busY}`);
-              seg.setAttribute('class', 'tree-line active');
-              svgEl.appendChild(seg);
+          // Aktif yol vurgusu (Odak kişiye giden kesintisiz çizgi)
+          let leftActive = false;
+          let rightActive = false;
+          let parentActive = false;
+          let activeChildren = [];
+
+          if (isFocalSelected) {
+            const isFocalParent = (fNode && fNode.id === focalNode.id) || (mNode && mNode.id === focalNode.id);
+            const focalChild = children.find((c) => c.id === focalNode.id);
+            if (isFocalParent) {
+              leftActive = true;
+              rightActive = true;
+              parentActive = true;
+              activeChildren = children;
+            } else if (focalChild) {
+              leftActive = true;
+              rightActive = true;
+              parentActive = true;
+              activeChildren = [focalChild];
             }
+          } else {
+            if (canPairParents) {
+              leftActive = isDirectSpouseOnPath || groupPathIds.has(leftParent.id);
+              rightActive = isDirectSpouseOnPath || groupPathIds.has(rightParent.id);
+              parentActive = groupPathIds.has(leftParent.id) || groupPathIds.has(rightParent.id);
+            } else {
+              const single = fNode || mNode;
+              parentActive = groupPathIds.has(single.id);
+            }
+            activeChildren = children.filter((c) => groupPathIds.has(c.id));
+          }
 
-            const drop = document.createElementNS(svgNS, 'path');
-            drop.setAttribute('d', `M ${cx} ${busY} L ${cx} ${c.y}`);
-            drop.setAttribute('class', `tree-line ${cActive ? 'active' : ''}`);
-            svgEl.appendChild(drop);
+          if (canPairParents) {
+            const yMid = leftParent.y + CARD_H / 2;
+            const xStart = leftParent.x + CARD_W;
+            const xEnd = rightParent.x;
+            if (leftActive) appendPath(activeLayer, `M ${xStart} ${yMid} L ${originX} ${yMid}`, 'tree-line active');
+            if (rightActive) appendPath(activeLayer, `M ${originX} ${yMid} L ${xEnd} ${yMid}`, 'tree-line active');
+            if (leftActive || rightActive) appendDot(activeLayer, originX, originY, 4, 'marriage-dot active');
+          }
+
+          const stemActive = parentActive && activeChildren.length > 0;
+          if (stemActive) {
+            appendPath(activeLayer, `M ${originX} ${originY} L ${originX} ${busY}`, 'tree-line active');
+            const acXs = activeChildren.map((c) => c.x + CARD_W / 2);
+            const bMin = Math.min(originX, ...acXs);
+            const bMax = Math.max(originX, ...acXs);
+            if (bMax - bMin > 0.5) {
+              appendPath(activeLayer, `M ${bMin} ${busY} L ${bMax} ${busY}`, 'tree-line active');
+            }
+          } else if (activeChildren.length >= 2) {
+            const acXs = activeChildren.map((c) => c.x + CARD_W / 2);
+            const bMin = Math.min(...acXs);
+            const bMax = Math.max(...acXs);
+            if (bMax - bMin > 0.5) {
+              appendPath(activeLayer, `M ${bMin} ${busY} L ${bMax} ${busY}`, 'tree-line active');
+            }
+          }
+
+          activeChildren.forEach((c) => {
+            const cx = c.x + CARD_W / 2;
+            appendPath(activeLayer, `M ${cx} ${busY} L ${cx} ${c.y}`, 'tree-line active');
           });
         });
 
@@ -2404,27 +2623,22 @@
           const yMid = left.y + CARD_H / 2;
           const xStart = left.x + CARD_W;
           const xEnd = right.x;
-          const active = state.selectedId && (state.selectedId === left.id || state.selectedId === right.id);
+          const active =
+            pathSpousePairs.has(pairKey) ||
+            (isFocalSelected && (left.id === focalNode.id || right.id === focalNode.id));
 
-          const line = document.createElementNS(svgNS, 'path');
-          line.setAttribute('d', `M ${xStart} ${yMid} L ${xEnd} ${yMid}`);
-          line.setAttribute('class', `tree-line spouse-dashed ${active ? 'active' : ''}`);
-          svgEl.appendChild(line);
-
-          const dot = document.createElementNS(svgNS, 'circle');
-          dot.setAttribute('cx', (xStart + xEnd) / 2);
-          dot.setAttribute('cy', yMid);
-          dot.setAttribute('r', 3.5);
-          dot.setAttribute('class', `marriage-dot ${active ? 'active' : ''}`);
-          svgEl.appendChild(dot);
+          const targetLayer = active ? activeLayer : baseLayer;
+          appendPath(targetLayer, `M ${xStart} ${yMid} L ${xEnd} ${yMid}`, `tree-line spouse-dashed ${active ? 'active' : ''}`);
+          appendDot(targetLayer, (xStart + xEnd) / 2, yMid, 3.5, `marriage-dot ${active ? 'active' : ''}`);
         });
 
         layoutNodes.forEach((node) => {
           const p = node.person;
           const card = document.createElement('div');
+          const isOnPath = !isFocalSelected && pathPersonIds.has(p.id) && state.selectedId !== p.id && !node.isFocal;
           card.className = `person-card p-3 flex items-center gap-3 ${node.isFocal ? 'focal' : ''} ${
             state.selectedId === p.id ? 'selected' : ''
-          }`;
+          } ${isOnPath ? 'on-path' : ''}`;
           card.style.left = `${node.x}px`;
           card.style.top = `${node.y}px`;
 
