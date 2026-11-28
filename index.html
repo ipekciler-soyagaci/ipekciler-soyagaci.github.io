@@ -729,6 +729,7 @@
             86%
           </div>
           <button id="zoom-in" type="button" class="ctrl-btn w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-base font-medium" title="Yakınlaştır">+</button>
+          <button id="zoom-fit" type="button" class="ctrl-btn px-2.5 sm:px-3 h-8 sm:h-9 text-xs font-medium" title="Tüm Ağacı Ekrana Sığdır">Sığdır</button>
           <button id="zoom-reset" type="button" class="ctrl-btn px-2.5 sm:px-3 h-8 sm:h-9 text-xs font-medium" title="Odak Kişiyi Ortala">Ortala</button>
         </div>
       </main>
@@ -889,6 +890,7 @@
 
       <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
         <input id="f-id" type="hidden" />
+        <div id="f-quick-link-banner" class="hidden px-3 py-2 border text-xs leading-relaxed" style="background-color: var(--accent-soft); border-color: var(--accent); color: var(--text-primary); border-radius: var(--radius-btn);"></div>
 
         <!-- Temel Kimlik -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1310,7 +1312,8 @@
         dragOriginTy: 0,
         formSpouses: [],
         formOccupations: [],
-        formSources: []
+        formSources: [],
+        pendingLinkChildId: null
       };
 
       let layoutNodes = [];
@@ -1465,10 +1468,6 @@
         return m ? parseInt(m[0], 10) : null;
       }
 
-      /**
-       * Doğum tarihini (YYYY-MM-DD, YYYY-MM veya YYYY) sayısal sıralama anahtarına çevirir.
-       * Vefat durumundan bağımsız olarak büyükten küçüğe (eski tarih -> küçük sayı) sıralar.
-       */
       function getBirthSortKey(dateStr) {
         const s = String(dateStr || '').trim();
         const full = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -1480,13 +1479,13 @@
           return parseInt(ym[1], 10) * 10000 + parseInt(ym[2], 10) * 100 + 99;
         }
         const y = extractYear(s);
-        if (y) return y * 10000 + 9999;
-        return 99999999;
+        return y !== null ? y * 10000 + 9999 : Number.POSITIVE_INFINITY;
       }
 
       function compareByBirthDate(a, b) {
-        const diff = getBirthSortKey(a?.birthDate) - getBirthSortKey(b?.birthDate);
-        if (diff !== 0) return diff;
+        const ka = getBirthSortKey(a?.birthDate);
+        const kb = getBirthSortKey(b?.birthDate);
+        if (ka !== kb) return ka - kb;
         return String(a?.fullName || '').localeCompare(String(b?.fullName || ''), 'tr');
       }
 
@@ -1655,9 +1654,10 @@
       }
 
       /* ----------------------------------------------------------------------
-         SOYAĞACI YERLEŞİM MOTORU
-         - Odak kuşaktan (gen 0) YUKARIYA doğru her ebeveyn çifti kendi çocuğunun tam üstüne hizalanır (çaprazlaşma olmaz).
-         - Odak kuşaktan AŞAĞIYA doğru kardeşler doğum tarihine göre soldan sağa büyükten küçüğe dizilir ve kendi anne-babasına ortalanır.
+         SOYAĞACI YERLEŞİM MOTORU (Simetrik Dengeleme — PAVA + Çift Yönlü Gevşetme)
+         - Kardeşler doğum tarihine göre soldan sağa büyükten küçüğe dizilir.
+         - Her ebeveyn çifti kendi çocuklarının üstüne, her çocuk/kardeş grubu da
+           kendi anne-babasının altına simetrik olarak dengelenir.
          ---------------------------------------------------------------------- */
       function computeLayoutForFocal(targetFocalId) {
         const nodes = [];
@@ -1720,16 +1720,20 @@
         const ROW_GAP = 208;
         const PAIR_GAP = 42;
         const GROUP_GAP = 72;
-        const CENTER_X = 1600;
-        const BASE_Y = 900;
+        const CENTER_X = 1800;
+        const BASE_Y = 960;
+
+        function getPersonParentKey(p) {
+          const f = p.fatherId && genMap.has(p.fatherId) ? p.fatherId : '';
+          const m = p.motherId && genMap.has(p.motherId) ? p.motherId : '';
+          return f || m ? `${f}|${m}` : '';
+        }
 
         // Bir satırdaki kişileri 1. eşleriyle çift (unit) haline getirir
         function buildUnitsForRow(gen) {
           const list = rows.get(gen) || [];
           const placed = new Set();
           const units = [];
-
-          // Önce aynı kuşakta hem ebeveyni hem çocuğu olan veya doğum tarihi büyük olanları işle
           const sortedList = [...list].sort(compareByBirthDate);
 
           sortedList.forEach((p) => {
@@ -1737,7 +1741,6 @@
             placed.add(p.id);
             const members = [p];
 
-            // 1. eşini (yoksa ortak çocuğu olduğu kişiyi) yanına al
             let spouseId = Array.isArray(p.spouseIds) ? p.spouseIds[0] : null;
             if (!spouseId) {
               const sharedChild = state.people.find(
@@ -1756,15 +1759,10 @@
               }
             }
 
-            // Çift içi sıralama: gen >= 0 ise kan bağı (üst kuşakta ebeveyni) olan sola; değilse standart olarak Erkek sola Kadın sağa
+            // Çift içi sıralama: gen >= 0 ise kan bağı olan sola; gen < 0 veya ikisi de kan bağıysa Erkek sola Kadın sağa
             if (members.length === 2) {
-              const m0HasP =
-                (members[0].fatherId && genMap.has(members[0].fatherId)) ||
-                (members[0].motherId && genMap.has(members[0].motherId));
-              const m1HasP =
-                (members[1].fatherId && genMap.has(members[1].fatherId)) ||
-                (members[1].motherId && genMap.has(members[1].motherId));
-
+              const m0HasP = Boolean(getPersonParentKey(members[0]));
+              const m1HasP = Boolean(getPersonParentKey(members[1]));
               if (gen >= 0 && !m0HasP && m1HasP) {
                 members.reverse();
               } else if ((gen < 0 || m0HasP === m1HasP) && members[0].gender === 'F' && members[1].gender === 'M') {
@@ -1773,100 +1771,139 @@
             }
 
             const width = members.length * CARD_W + (members.length > 1 ? PAIR_GAP : 0);
-            const primary =
-              members.find(
-                (m) =>
-                  (m.fatherId && genMap.has(m.fatherId)) ||
-                  (m.motherId && genMap.has(m.motherId))
-              ) || members[0];
-            const parentKey =
-              primary.fatherId || primary.motherId
-                ? `${primary.fatherId && genMap.has(primary.fatherId) ? primary.fatherId : ''}|${primary.motherId && genMap.has(primary.motherId) ? primary.motherId : ''}`
-                : '';
+            const parentKeys = members.map(getPersonParentKey).filter(Boolean);
+            const primary = members.find((m) => Boolean(getPersonParentKey(m))) || members[0];
 
             units.push({
+              gen,
               members,
               primary,
-              parentKey: parentKey === '|' ? '' : parentKey,
-              width
+              parentKey: parentKeys[0] || '',
+              parentKeys,
+              width,
+              centerX: CENTER_X,
+              targetCenter: CENTER_X,
+              weight: 1
             });
           });
 
           return units;
         }
 
-        const placedPos = new Map();
+        // Ağırlıklı Blok Birleştirme (PAVA): Çakışan birimleri kendi ağırlık merkezleri etrafında simetrik açar
+        function packRowSymmetrically(units, gap) {
+          if (!units || units.length === 0) return;
+          const stack = [];
 
-        function commitBlocks(blocks, gen) {
-          if (blocks.length === 0) return;
+          units.forEach((u) => {
+            let block = {
+              units: [u],
+              width: u.width,
+              weight: u.weight || 1,
+              idealCenter: u.targetCenter
+            };
+            stack.push(block);
 
-          // Blokların başlangıç X'ini kendi hedeflerine ortala
-          blocks.forEach((b) => {
-            b.width =
-              b.units.reduce((acc, u) => acc + u.width, 0) +
-              Math.max(0, b.units.length - 1) * GROUP_GAP;
-            b.startX = b.targetCenter - b.width / 2;
-          });
+            while (stack.length >= 2) {
+              const prev = stack[stack.length - 2];
+              const curr = stack[stack.length - 1];
+              const prevRight = prev.idealCenter + prev.width / 2;
+              const currLeft = curr.idealCenter - curr.width / 2;
 
-          // Çakışmaları soldan sağa aç
-          for (let i = 1; i < blocks.length; i++) {
-            const prevEnd = blocks[i - 1].startX + blocks[i - 1].width + GROUP_GAP;
-            if (blocks[i].startX < prevEnd) {
-              blocks[i].startX = prevEnd;
-            }
-          }
+              if (prevRight + gap > currLeft) {
+                stack.pop();
+                stack.pop();
+                const mergedW = prev.width + gap + curr.width;
+                const ideal1 = prev.idealCenter + (mergedW / 2 - prev.width / 2);
+                const ideal2 = curr.idealCenter - (mergedW / 2 - curr.width / 2);
+                const totalW = prev.weight + curr.weight;
+                const mergedCenter = (prev.weight * ideal1 + curr.weight * ideal2) / totalW;
 
-          // Simetrik ortalama: açılma sonucu sağa kayan satırı hedef ağırlık merkezine geri çek
-          const desiredMid =
-            blocks.reduce((sum, b) => sum + b.targetCenter, 0) / blocks.length;
-          const actualLeft = blocks[0].startX;
-          const actualRight = blocks[blocks.length - 1].startX + blocks[blocks.length - 1].width;
-          const actualMid = (actualLeft + actualRight) / 2;
-          const delta = desiredMid - actualMid;
-          blocks.forEach((b) => {
-            b.startX += delta;
-          });
-
-          const y = BASE_Y + gen * ROW_GAP;
-          blocks.forEach((b) => {
-            let cursorX = b.startX;
-            b.units.forEach((u) => {
-              u.members.forEach((person, idx) => {
-                nodes.push({
-                  id: person.id,
-                  person,
-                  gen,
-                  x: cursorX,
-                  y,
-                  isFocal: person.id === focal.id,
-                  isUnlinked: false
+                stack.push({
+                  units: [...prev.units, ...curr.units],
+                  width: mergedW,
+                  weight: totalW,
+                  idealCenter: mergedCenter
                 });
-                placedPos.set(person.id, { x: cursorX, y });
-                cursorX += CARD_W + (idx < u.members.length - 1 ? PAIR_GAP : 0);
-              });
-              cursorX += GROUP_GAP;
+              } else {
+                break;
+              }
+            }
+          });
+
+          stack.forEach((b) => {
+            let cursorX = b.idealCenter - b.width / 2;
+            b.units.forEach((u) => {
+              u.centerX = cursorX + u.width / 2;
+              cursorX += u.width + gap;
             });
           });
         }
 
-        function getParentCenterX(person) {
-          const fPos = person.fatherId ? placedPos.get(person.fatherId) : null;
-          const mPos = person.motherId ? placedPos.get(person.motherId) : null;
-          if (!fPos && !mPos) return null;
-          if (fPos && mPos && fPos.y === mPos.y) {
-            const left = fPos.x < mPos.x ? fPos : mPos;
-            const right = fPos.x < mPos.x ? mPos : fPos;
-            if (Math.abs(right.x - (left.x + CARD_W)) <= 80) {
-              return (left.x + CARD_W + right.x) / 2;
-            }
-          }
-          const single = fPos || mPos;
-          return single.x + CARD_W / 2;
+        const personCenterX = new Map();
+        const rowUnits = new Map();
+
+        function syncRowPositions(units) {
+          units.forEach((u) => {
+            let x = u.centerX - u.width / 2;
+            u.members.forEach((m, idx) => {
+              personCenterX.set(m.id, x + CARD_W / 2);
+              x += CARD_W + (idx < u.members.length - 1 ? PAIR_GAP : 0);
+            });
+          });
         }
 
-        // 1) ODAK KUŞAK (gen = 0): Kardeşleri doğum tarihine göre soldan sağa büyükten küçüğe diz
-        if (rows.has(0)) {
-          const units0 = buildUnitsForRow(0);
+        function getMemberOffsetInUnit(u, memberIndex) {
+          if (u.members.length === 1) return 0;
+          const half = (CARD_W + PAIR_GAP) / 2;
+          return memberIndex === 0 ? -half : half;
+        }
+
+        function getParentsMidX(person) {
+          const fx = person.fatherId ? personCenterX.get(person.fatherId) : null;
+          const mx = person.motherId ? personCenterX.get(person.motherId) : null;
+          if (fx != null && mx != null) return (fx + mx) / 2;
+          if (fx != null) return fx;
+          if (mx != null) return mx;
+          return null;
+        }
+
+        function computeUnitParentTarget(u) {
+          const targets = [];
+          u.members.forEach((m, idx) => {
+            const pm = getParentsMidX(m);
+            if (pm != null) {
+              targets.push(pm - getMemberOffsetInUnit(u, idx));
+            }
+          });
+          if (targets.length === 0) return null;
+          return targets.reduce((s, v) => s + v, 0) / targets.length;
+        }
+
+        function computeUnitChildTarget(u, childGen) {
+          const memberIds = new Set(u.members.map((m) => m.id));
+          const xs = [];
+          state.people.forEach((c) => {
+            if (
+              genMap.get(c.id) === childGen &&
+              personCenterX.has(c.id) &&
+              (memberIds.has(c.fatherId) || memberIds.has(c.motherId))
+            ) {
+              xs.push(personCenterX.get(c.id));
+            }
+          });
+          if (xs.length === 0) return null;
+          return (Math.min(...xs) + Math.max(...xs)) / 2;
+        }
+
+        // 1) Tüm satırların birimlerini oluştur
+        sortedGens.forEach((gen) => {
+          rowUnits.set(gen, buildUnitsForRow(gen));
+        });
+
+        // 2) BAŞLANGIÇ YERLEŞİMİ: Odak kuşak (gen = 0)
+        if (rowUnits.has(0)) {
+          const units0 = rowUnits.get(0);
           units0.sort((a, b) => {
             if (a.parentKey !== b.parentKey) {
               if (!a.parentKey) return 1;
@@ -1875,87 +1912,192 @@
             }
             return compareByBirthDate(a.primary, b.primary);
           });
-          commitBlocks([{ targetCenter: CENTER_X, units: units0 }], 0);
+          units0.forEach((u) => {
+            u.targetCenter = CENTER_X;
+            u.weight = 1;
+          });
+          packRowSymmetrically(units0, GROUP_GAP);
+          syncRowPositions(units0);
         }
 
-        // 2) ÜST KUŞAKLAR (gen = -1, -2, -3...): Aşağıdan yukarıya, her ebeveyn kendi çocuğunun tam üstüne!
+        // 3) BAŞLANGIÇ YERLEŞİMİ: Üst kuşaklar (gen = -1, -2, -3...) — aşağıdan yukarıya sıralama
         const upGens = sortedGens.filter((g) => g < 0).sort((a, b) => b - a);
         upGens.forEach((gen) => {
-          const units = buildUnitsForRow(gen);
+          const units = rowUnits.get(gen);
 
-          // Her birimin alt kuşaktaki (gen + 1) çocuklarının merkez X ortalamasını hesapla
           units.forEach((u) => {
-            const memberIds = new Set(u.members.map((m) => m.id));
-            const childCenters = [];
-            state.people.forEach((c) => {
-              if (
-                genMap.get(c.id) === gen + 1 &&
-                placedPos.has(c.id) &&
-                (memberIds.has(c.fatherId) || memberIds.has(c.motherId))
-              ) {
-                childCenters.push(placedPos.get(c.id).x + CARD_W / 2);
-              }
-            });
-            u.childCenterX =
-              childCenters.length > 0
-                ? childCenters.reduce((s, v) => s + v, 0) / childCenters.length
-                : null;
+            u._childX = computeUnitChildTarget(u, gen + 1);
           });
 
-          // Alt kuşakta çocuğu olmayan amca/hala/dayı/teyze varsa, aynı ebeveyne sahip kardeşinin yanına bağla
+          // Alt kuşakta çocuğu olmayan kardeşleri (amca, hala, dayı, teyze) kendi kan bağı kardeşinin yanına bağla
           units.forEach((u) => {
-            if (u.childCenterX === null && u.parentKey) {
-              const sib = units.find((o) => o !== u && o.parentKey === u.parentKey && o.childCenterX !== null);
-              if (sib) u.childCenterX = sib.childCenterX + 0.1;
+            if (u._childX == null && u.parentKeys.length > 0) {
+              const sib = units.find(
+                (o) =>
+                  o !== u &&
+                  o._childX != null &&
+                  o.parentKeys.some((pk) => u.parentKeys.includes(pk))
+              );
+              if (sib) {
+                // Evli kardeş sağdaki eşse kardeşleri sağına, soldaki eşse soluna yerleşsin
+                const sibMemberIdx = sib.members.findIndex((m) =>
+                  u.parentKeys.includes(getPersonParentKey(m))
+                );
+                const dir = sib.members.length === 2 && sibMemberIdx === 0 ? -1 : 1;
+                u._childX = sib._childX + dir * 0.5;
+              }
             }
           });
 
           units.sort((a, b) => {
-            const ac = a.childCenterX !== null ? a.childCenterX : Number.POSITIVE_INFINITY;
-            const bc = b.childCenterX !== null ? b.childCenterX : Number.POSITIVE_INFINITY;
-            if (Math.abs(ac - bc) > 0.5) return ac - bc;
+            const ac = a._childX != null ? a._childX : Number.POSITIVE_INFINITY;
+            const bc = b._childX != null ? b._childX : Number.POSITIVE_INFINITY;
+            if (Math.abs(ac - bc) > 0.25) return ac - bc;
             return compareByBirthDate(a.primary, b.primary);
           });
 
-          const blocks = units.map((u) => ({
-            targetCenter: u.childCenterX !== null ? u.childCenterX : CENTER_X,
-            units: [u]
-          }));
-
-          commitBlocks(blocks, gen);
+          units.forEach((u) => {
+            u.targetCenter = u._childX != null ? u._childX : CENTER_X;
+            u.weight = u._childX != null ? 1.5 : 1;
+          });
+          packRowSymmetrically(units, GROUP_GAP);
+          syncRowPositions(units);
         });
 
-        // 3) ALT KUŞAKLAR (gen = 1, 2, 3...): Yukarıdan aşağıya, her kardeş grubu kendi anne-babasının tam ortasına!
+        // 4) BAŞLANGIÇ YERLEŞİMİ: Alt kuşaklar (gen = 1, 2, 3...) — yukarıdan aşağıya sıralama
         const downGens = sortedGens.filter((g) => g > 0).sort((a, b) => a - b);
         downGens.forEach((gen) => {
-          const units = buildUnitsForRow(gen);
-
+          const units = rowUnits.get(gen);
           units.forEach((u) => {
-            u.parentCenterX = getParentCenterX(u.primary);
+            u._parentX = computeUnitParentTarget(u);
           });
 
           units.sort((a, b) => {
-            const ac = a.parentCenterX !== null ? a.parentCenterX : Number.POSITIVE_INFINITY;
-            const bc = b.parentCenterX !== null ? b.parentCenterX : Number.POSITIVE_INFINITY;
-            if (Math.abs(ac - bc) > 0.5) return ac - bc;
+            const ac = a._parentX != null ? a._parentX : Number.POSITIVE_INFINITY;
+            const bc = b._parentX != null ? b._parentX : Number.POSITIVE_INFINITY;
+            if (Math.abs(ac - bc) > 0.25) return ac - bc;
             return compareByBirthDate(a.primary, b.primary);
           });
 
-          const blocks = [];
           units.forEach((u) => {
-            const last = blocks[blocks.length - 1];
-            if (last && u.parentKey && last.parentKey === u.parentKey) {
-              last.units.push(u);
-            } else {
-              blocks.push({
-                parentKey: u.parentKey,
-                targetCenter: u.parentCenterX !== null ? u.parentCenterX : CENTER_X,
-                units: [u]
-              });
-            }
+            u.targetCenter = u._parentX != null ? u._parentX : CENTER_X;
+            u.weight = 1;
+          });
+          packRowSymmetrically(units, GROUP_GAP);
+          syncRowPositions(units);
+        });
+
+        // 5) ÇİFT YÖNLÜ SİMETRİK DENGELEME (6 tur: Yukarıdan-Aşağıya + Aşağıdan-Yukarıya)
+        // Bu adım üstteki geniş aile kollarıyla alttaki çiftleri birbirine tam hizalar.
+        for (let pass = 0; pass < 6; pass++) {
+          // Yukarıdan aşağıya geçiş
+          sortedGens.forEach((gen) => {
+            const units = rowUnits.get(gen);
+            units.forEach((u) => {
+              const pTarget = computeUnitParentTarget(u);
+              const cTarget = computeUnitChildTarget(u, gen + 1);
+              if (pTarget != null && cTarget != null) {
+                // Üst soyda ebeveyn kolları daha geniş olduğu için üst hizaya biraz daha ağırlık ver
+                u.targetCenter = gen < 0 ? pTarget * 0.65 + cTarget * 0.35 : pTarget * 0.55 + cTarget * 0.45;
+                u.weight = 2;
+              } else if (pTarget != null) {
+                u.targetCenter = pTarget;
+                u.weight = 1.4;
+              } else if (cTarget != null) {
+                u.targetCenter = cTarget;
+                u.weight = 1.4;
+              } else {
+                u.targetCenter = u.centerX;
+                u.weight = 0.8;
+              }
+            });
+            packRowSymmetrically(units, GROUP_GAP);
+            syncRowPositions(units);
           });
 
-          commitBlocks(blocks, gen);
+          // Aşağıdan yukarıya geçiş
+          [...sortedGens].reverse().forEach((gen) => {
+            const units = rowUnits.get(gen);
+            units.forEach((u) => {
+              const pTarget = computeUnitParentTarget(u);
+              const cTarget = computeUnitChildTarget(u, gen + 1);
+              if (pTarget != null && cTarget != null) {
+                u.targetCenter = pTarget * 0.5 + cTarget * 0.5;
+                u.weight = 2;
+              } else if (cTarget != null) {
+                u.targetCenter = cTarget;
+                u.weight = 1.6;
+              } else if (pTarget != null) {
+                u.targetCenter = pTarget;
+                u.weight = 1.2;
+              } else {
+                u.targetCenter = u.centerX;
+                u.weight = 0.8;
+              }
+            });
+            packRowSymmetrically(units, GROUP_GAP);
+            syncRowPositions(units);
+          });
+        }
+
+        // Son olarak alt kuşakları (gen >= 0) kendi ebeveynlerinin tam ortasına oturt
+        sortedGens
+          .filter((g) => g >= 0)
+          .forEach((gen) => {
+            const units = rowUnits.get(gen);
+            const blocks = [];
+            units.forEach((u) => {
+              const pTarget = computeUnitParentTarget(u);
+              const last = blocks[blocks.length - 1];
+              if (last && u.parentKey && last.parentKey === u.parentKey) {
+                last.units.push(u);
+              } else {
+                blocks.push({
+                  parentKey: u.parentKey,
+                  targetCenter: pTarget != null ? pTarget : u.centerX,
+                  units: [u]
+                });
+              }
+            });
+
+            // Kardeş bloklarını tek bütün olarak PAVA ile yerleştir (kardeş grubu anne-babasına tam ortalansın)
+            const metaUnits = blocks.map((b) => ({
+              _block: b,
+              width:
+                b.units.reduce((acc, u) => acc + u.width, 0) +
+                Math.max(0, b.units.length - 1) * GROUP_GAP,
+              targetCenter: b.targetCenter,
+              weight: b.units.length
+            }));
+            packRowSymmetrically(metaUnits, GROUP_GAP);
+            metaUnits.forEach((mu) => {
+              let cx = mu.centerX - mu.width / 2;
+              mu._block.units.forEach((u) => {
+                u.centerX = cx + u.width / 2;
+                cx += u.width + GROUP_GAP;
+              });
+            });
+            syncRowPositions(units);
+          });
+
+        // 6) Nihai node listesini üret
+        sortedGens.forEach((gen) => {
+          const y = BASE_Y + gen * ROW_GAP;
+          rowUnits.get(gen).forEach((u) => {
+            let x = u.centerX - u.width / 2;
+            u.members.forEach((person, idx) => {
+              nodes.push({
+                id: person.id,
+                person,
+                gen,
+                x,
+                y,
+                isFocal: person.id === focal.id,
+                isUnlinked: false
+              });
+              x += CARD_W + (idx < u.members.length - 1 ? PAIR_GAP : 0);
+            });
+          });
         });
 
         const unlinked = state.people
@@ -1994,8 +2136,8 @@
         if (nodes.length > 0) {
           const minX = Math.min(...nodes.map((n) => n.x));
           const minY = Math.min(...nodes.map((n) => n.y));
-          const shiftX = minX < 120 ? 120 - minX : 0;
-          const shiftY = minY < 120 ? 120 - minY : 0;
+          const shiftX = minX < 140 ? 140 - minX : 0;
+          const shiftY = minY < 140 ? 140 - minY : 0;
           if (shiftX || shiftY) {
             nodes.forEach((n) => {
               n.x += shiftX;
@@ -2017,6 +2159,7 @@
         unlinkedBounds = res.unlinkedBox;
 
         const emptyEl = document.getElementById('empty-tree-state');
+        const worldEl = document.getElementById('tree-world');
         const svgEl = document.getElementById('tree-svg');
         const nodesEl = document.getElementById('tree-nodes');
         const unlinkedBox = document.getElementById('tree-unlinked-box');
@@ -2030,6 +2173,22 @@
           return;
         }
         emptyEl.classList.add('hidden');
+
+        // Kanvası ağaç büyüdükçe dinamik genişlet
+        const maxRight = Math.max(
+          ...layoutNodes.map((n) => n.x + CARD_W),
+          unlinkedBounds ? unlinkedBounds.x + unlinkedBounds.w : 0
+        );
+        const maxBottom = Math.max(
+          ...layoutNodes.map((n) => n.y + CARD_H),
+          unlinkedBounds ? unlinkedBounds.y + unlinkedBounds.h : 0
+        );
+        const worldW = Math.max(3600, Math.ceil(maxRight + 400));
+        const worldH = Math.max(2400, Math.ceil(maxBottom + 400));
+        worldEl.style.width = `${worldW}px`;
+        worldEl.style.height = `${worldH}px`;
+        svgEl.setAttribute('width', worldW);
+        svgEl.setAttribute('height', worldH);
 
         if (unlinkedBounds) {
           unlinkedBox.classList.remove('hidden');
@@ -2275,6 +2434,25 @@
         applyTransform(animate);
       }
 
+      function fitAllTree(animate = true) {
+        const vp = document.getElementById('tree-viewport');
+        if (!layoutNodes.length) return;
+        const minX = Math.min(...layoutNodes.map((n) => n.x));
+        const minY = Math.min(...layoutNodes.map((n) => n.y));
+        const maxX = Math.max(...layoutNodes.map((n) => n.x + CARD_W));
+        const maxY = Math.max(...layoutNodes.map((n) => n.y + CARD_H));
+        const treeW = Math.max(1, maxX - minX);
+        const treeH = Math.max(1, maxY - minY);
+        const padX = vp.clientWidth < 640 ? 28 : 72;
+        const padY = vp.clientWidth < 640 ? 64 : 84;
+        const scaleX = (vp.clientWidth - padX * 2) / treeW;
+        const scaleY = (vp.clientHeight - padY * 2) / treeH;
+        state.scale = Math.max(0.28, Math.min(1.0, Math.min(scaleX, scaleY)));
+        state.tx = (vp.clientWidth - treeW * state.scale) / 2 - minX * state.scale;
+        state.ty = (vp.clientHeight - treeH * state.scale) / 2 - minY * state.scale;
+        applyTransform(animate);
+      }
+
       function centerOnNode(personId) {
         const vp = document.getElementById('tree-viewport');
         const target = layoutNodes.find((n) => n.id === personId);
@@ -2462,6 +2640,22 @@
           ${occHtml}
           ${bioHtml}
 
+          ${
+            isAdmin
+              ? `
+                <div class="pt-4 border-t space-y-2" style="border-color: var(--border-subtle);">
+                  <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">Hızlı Yakın Ekle</h3>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-quick-add="parent" class="ctrl-btn px-2.5 py-2 text-xs font-medium text-left">+ Anne / Baba</button>
+                    <button type="button" data-quick-add="spouse" class="ctrl-btn px-2.5 py-2 text-xs font-medium text-left">+ Eş Ekle</button>
+                    <button type="button" data-quick-add="sibling" class="ctrl-btn px-2.5 py-2 text-xs font-medium text-left">+ Kardeş Ekle</button>
+                    <button type="button" data-quick-add="child" class="ctrl-btn px-2.5 py-2 text-xs font-medium text-left">+ Çocuk Ekle</button>
+                  </div>
+                </div>
+              `
+              : ''
+          }
+
           <div class="pt-4 border-t space-y-2" style="border-color: var(--border-subtle);">
             <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--text-muted);">Aile Bağları</h3>
             ${relChip(father, 'Babası')}
@@ -2473,6 +2667,12 @@
 
           ${sourcesHtml}
         `;
+
+        document.getElementById('drawer-body').querySelectorAll('[data-quick-add]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openQuickAddPerson(btn.dataset.quickAdd, p.id);
+          });
+        });
 
         document.getElementById('drawer-body').querySelectorAll('[data-jump-person]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -3132,6 +3332,13 @@
 
       function openPersonModal(personId = null) {
         const p = personId ? getPerson(personId) : null;
+        state.pendingLinkChildId = null;
+        const banner = document.getElementById('f-quick-link-banner');
+        if (banner) {
+          banner.classList.add('hidden');
+          banner.textContent = '';
+        }
+
         document.getElementById('person-modal-title').textContent = p ? 'Kişiyi Düzenle' : 'Yeni Kişi Ekle';
 
         document.getElementById('f-id').value = p ? p.id : '';
@@ -3165,6 +3372,52 @@
         renderFormSources();
 
         document.getElementById('person-modal').classList.remove('hidden');
+      }
+
+      /**
+       * Seçili kişi kartından tek tıkla Anne/Baba, Eş, Kardeş veya Çocuk ekleme akışını önceden doldurur.
+       */
+      function openQuickAddPerson(relationType, refPersonId) {
+        const ref = getPerson(refPersonId);
+        if (!ref) return;
+        openPersonModal(null);
+
+        const banner = document.getElementById('f-quick-link-banner');
+        const titleEl = document.getElementById('person-modal-title');
+        const genderEl = document.getElementById('f-gender');
+
+        if (relationType === 'parent') {
+          state.pendingLinkChildId = ref.id;
+          const defaultGender = ref.fatherId && !ref.motherId ? 'F' : 'M';
+          genderEl.value = defaultGender;
+          titleEl.textContent = `${ref.fullName} — Anne / Baba Ekle`;
+          banner.textContent = `Bu kayıt kaydedildiğinde cinsiyetine göre "${ref.fullName}" kişisinin babası veya annesi olarak otomatik bağlanacaktır.`;
+          banner.classList.remove('hidden');
+          refreshSpousePicker('');
+        } else if (relationType === 'spouse') {
+          genderEl.value = ref.gender === 'M' ? 'F' : 'M';
+          state.formSpouses = [ref.id];
+          titleEl.textContent = `${ref.fullName} — Eş Ekle`;
+          banner.textContent = `"${ref.fullName}" kişisi eş olarak otomatik seçildi.`;
+          banner.classList.remove('hidden');
+          renderFormSpouseChips('');
+          refreshSpousePicker('');
+        } else if (relationType === 'sibling') {
+          populateRelationPickers('', ref.fatherId || '', ref.motherId || '');
+          titleEl.textContent = `${ref.fullName} — Kardeş Ekle`;
+          banner.textContent = `"${ref.fullName}" kişisinin anne ve babası otomatik seçildi.`;
+          banner.classList.remove('hidden');
+        } else if (relationType === 'child') {
+          const primarySpouseId = Array.isArray(ref.spouseIds) && ref.spouseIds[0] ? ref.spouseIds[0] : '';
+          const fId = ref.gender === 'M' ? ref.id : primarySpouseId;
+          const mId = ref.gender === 'F' ? ref.id : primarySpouseId;
+          populateRelationPickers('', fId, mId);
+          titleEl.textContent = `${ref.fullName} — Çocuk Ekle`;
+          banner.textContent = `"${ref.fullName}"${primarySpouseId ? ' ve eşi' : ''} ebeveyn olarak otomatik seçildi.`;
+          banner.classList.remove('hidden');
+        }
+
+        document.getElementById('f-fullName').focus();
       }
 
       function compressImageFile(file, callback) {
@@ -3610,6 +3863,27 @@
           try {
             await savePersonToCloud(record);
             await syncSymmetricSpousesCloud(record.id, record.spouseIds);
+
+            // Hızlı "Anne/Baba Ekle" ile açıldıysa çocuğu ve diğer ebeveyni otomatik bağla
+            if (state.pendingLinkChildId) {
+              const child = getPerson(state.pendingLinkChildId);
+              if (child) {
+                const updatedChild = { ...child };
+                const otherParentId = record.gender === 'M' ? child.motherId : child.fatherId;
+                if (record.gender === 'M') updatedChild.fatherId = record.id;
+                else updatedChild.motherId = record.id;
+                await savePersonToCloud(updatedChild);
+
+                // Çocuğun diğer ebeveyni zaten kayıtlıysa, iki ebeveyni otomatik eş olarak bağla
+                if (otherParentId && !record.spouseIds.includes(otherParentId)) {
+                  const updatedParent = { ...record, spouseIds: [...record.spouseIds, otherParentId] };
+                  await savePersonToCloud(updatedParent);
+                  await syncSymmetricSpousesCloud(updatedParent.id, updatedParent.spouseIds);
+                }
+              }
+              state.pendingLinkChildId = null;
+            }
+
             if (!state.settings.focalId) {
               state.settings.focalId = record.id;
               await saveSettingsToCloud();
@@ -3710,6 +3984,7 @@
         document.getElementById('zoom-out').addEventListener('click', () => {
           zoomAt(0.86, vp.clientWidth / 2, vp.clientHeight / 2);
         });
+        document.getElementById('zoom-fit').addEventListener('click', () => fitAllTree(true));
         document.getElementById('zoom-reset').addEventListener('click', () => centerTree(true));
 
         window.addEventListener('keydown', (e) => {
