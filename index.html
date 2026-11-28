@@ -717,7 +717,7 @@
           </div>
         </aside>
 
-        <!-- Sol Alt: Tema Bilgisi Açma Butonu (Varsayılan GÖRÜNÜR, Aktif Tema Adını Gösterir) -->
+        <!-- Sol Alt: Tema Bilgisi Açma Butonu -->
         <button
           id="btn-show-spec"
           type="button"
@@ -744,7 +744,7 @@
       <section id="map-view" class="w-full h-full relative hidden">
         <div id="leaflet-map" class="w-full h-full z-10"></div>
 
-        <!-- Harita Filtre Barı (Sade: Doğum / Vefat / Mezar) -->
+        <!-- Harita Filtre Barı -->
         <div class="absolute top-3 left-14 right-3 sm:right-auto z-[500] flex flex-wrap items-center gap-2 pointer-events-auto">
           <button data-map-filter="birth" type="button" class="map-filter-btn active px-3 py-1.5 text-xs inline-flex items-center gap-1.5 shadow">
             <span class="w-2.5 h-2.5 rounded-full" style="background-color: #D97706;"></span>
@@ -761,7 +761,7 @@
         </div>
       </section>
 
-      <!-- En Alt Orta: Zarif Tasarım İmzası -->
+      <!-- En Alt Orta: Tasarım İmzası -->
       <div class="fixed bottom-1.5 left-1/2 -translate-x-1/2 z-20 font-mono-theme text-[10px] pointer-events-none select-none opacity-75 whitespace-nowrap" style="color: var(--text-muted);">
         Mehmet Fatih İpekçi tarafından tasarlanmıştır.
       </div>
@@ -858,7 +858,7 @@
 
           <div class="pt-3 border-t" style="border-color: var(--border-subtle);">
             <div class="p-3 border text-xs leading-relaxed" style="border-color: var(--border-subtle); background-color: var(--bg-chip); border-radius: var(--radius-btn); color: var(--text-secondary);">
-              <strong style="color: var(--text-primary);">Tam Korumalı Sunucu Kilidi Aktif:</strong> Ortak aile şifresi artık doğrudan Firebase Authentication üzerinden (<span class="font-mono-theme">soyagaci@ipekci.com</span>) korunmaktadır. Şifreyi değiştirmek için Firebase Console → Authentication → Users bölümünü kullanabilirsiniz.
+              <strong style="color: var(--text-primary);">Tam Korumalı Sunucu Kilidi Aktif:</strong> Ortak aile şifresi doğrudan Firebase Authentication üzerinden (<span class="font-mono-theme">soyagaci@ipekci.com</span>) korunmaktadır. Şifreyi değiştirmek için Firebase Console → Authentication → Users bölümünü kullanabilirsiniz.
             </div>
           </div>
 
@@ -894,7 +894,7 @@
         <button type="button" id="btn-close-person-modal" class="ctrl-btn w-8 h-8 flex items-center justify-center">✕</button>
       </div>
 
-      <!-- Hızlı Yakın Ekleme Mod Seçici (Yeni Kişi / Mevcut Kişiyi Bağla) -->
+      <!-- Hızlı Yakın Ekleme Mod Seçici -->
       <div id="quick-link-mode-tabs" class="hidden px-5 pt-3 pb-2 border-b shrink-0" style="border-color: var(--border-subtle);">
         <div
           class="grid grid-cols-2 p-1 border"
@@ -987,7 +987,7 @@
           </div>
         </div>
 
-        <!-- Doğum, Vefat ve Konumlar (Otomatik Tamamlama + Haritadan Seçici) -->
+        <!-- Doğum, Vefat ve Konumlar -->
         <div class="space-y-3 pt-2 border-t" style="border-color: var(--border-subtle);">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--accent);">
@@ -1218,7 +1218,7 @@
   ></div>
 
   <!-- ========================================================================
-       8. UYGULAMA MANTIĞI (Firebase Bulut + Ağaç + Harita + Export)
+       8. UYGULAMA MANTIĞI (Firebase Bulut + Ağaç + Silsile + Harita + Export)
        ======================================================================== -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
@@ -1363,7 +1363,7 @@
       let unsubPeople = null;
 
       /* ----------------------------------------------------------------------
-         FIREBASE BULUT SENKRONİZASYONU (Yalnızca Oturum Açılınca Başlar)
+         FIREBASE BULUT SENKRONİZASYONU
          ---------------------------------------------------------------------- */
       function stopCloudListeners() {
         if (typeof unsubSettings === 'function') {
@@ -1389,6 +1389,7 @@
               if (state.authRole) {
                 renderTree();
                 populateAdminSettingsForm();
+                if (state.selectedId) openDrawer(state.selectedId);
               }
             }
           },
@@ -1406,6 +1407,7 @@
               rebuildAll();
               renderAdminPeopleList();
               populateAdminSettingsForm();
+              if (state.selectedId) openDrawer(state.selectedId);
               if (!hasCenteredOnce && state.people.length > 0) {
                 centerTree(false);
                 hasCenteredOnce = true;
@@ -1494,15 +1496,10 @@
         return { given: parts.join(' '), surname };
       }
 
-      /**
-       * Hem GG.AA.YYYY (veya GG/AA/YYYY, GG-AA-YYYY) hem de eski YYYY-AA-GG
-       * biçimindeki tarihleri ortak { year, month, day } nesnesine dönüştürür.
-       */
       function parseDateParts(dateStr) {
         const s = String(dateStr || '').trim();
         if (!s) return null;
 
-        // GG.AA.YYYY, GG/AA/YYYY, GG-AA-YYYY
         let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
         if (m) {
           return {
@@ -1512,7 +1509,6 @@
           };
         }
 
-        // Eski kayıt uyumluluğu: YYYY-AA-GG, YYYY.AA.GG, YYYY/AA/GG
         m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
         if (m) {
           return {
@@ -1522,27 +1518,16 @@
           };
         }
 
-        // AA.YYYY
         m = s.match(/^(\d{1,2})[./-](\d{4})$/);
         if (m) {
-          return {
-            year: parseInt(m[2], 10),
-            month: parseInt(m[1], 10),
-            day: null
-          };
+          return { year: parseInt(m[2], 10), month: parseInt(m[1], 10), day: null };
         }
 
-        // YYYY-AA
         m = s.match(/^(\d{4})[./-](\d{1,2})$/);
         if (m) {
-          return {
-            year: parseInt(m[1], 10),
-            month: parseInt(m[2], 10),
-            day: null
-          };
+          return { year: parseInt(m[1], 10), month: parseInt(m[2], 10), day: null };
         }
 
-        // Yalnızca yıl veya içinde 4 haneli yıl geçen ifade
         const yMatch = s.match(/\d{4}/);
         if (yMatch) {
           return { year: parseInt(yMatch[0], 10), month: null, day: null };
@@ -1550,9 +1535,6 @@
         return null;
       }
 
-      /**
-       * Tarihi GG.AA.YYYY biçiminde standartlaştırır (yalnızca yıl varsa yılı korur).
-       */
       function formatDateDMY(dateStr) {
         const s = String(dateStr || '').trim();
         if (!s) return '';
@@ -1742,7 +1724,7 @@
       }
 
       /* ----------------------------------------------------------------------
-         SOYAĞACI YERLEŞİM MOTORU (Simetrik Dengeleme — PAVA + Çift Yönlü Gevşetme)
+         SOYAĞACI YERLEŞİM MOTORU (Simetrik Dengeleme & Hiyerarşik Dal Ayrımı)
          ---------------------------------------------------------------------- */
       function computeLayoutForFocal(targetFocalId) {
         const nodes = [];
@@ -1810,7 +1792,6 @@
         const CENTER_X = 1800;
         const BASE_Y = 960;
 
-        // Her kişinin alt soyundaki kişileri ve kuşaklarını önbelleğe al (dal ayrımı için)
         const childrenByParent = new Map();
         state.people.forEach((p) => {
           if (!genMap.has(p.id)) return;
@@ -1853,12 +1834,6 @@
           return merged;
         }
 
-        /**
-         * İki komşu birim arasındaki boşluğu akrabalık mesafesine göre belirler:
-         * - Aynı anne-babanın çocukları (kardeşler): sıkı (56px)
-         * - Dünürler (1 kuşak aşağıda evlenen aileler): ferah (148px)
-         * - Farklı ana soy kolları (2+ kuşak aşağıda birleşen dallar): geniş (238px - 340px)
-         */
         function getUnitGap(u1, u2) {
           if (!u1 || !u2) return SIBLING_GAP;
           if (u1.parentKey && u1.parentKey === u2.parentKey) return SIBLING_GAP;
@@ -2372,7 +2347,7 @@
           familyGroups.get(key).children.push(n);
         });
 
-        // Seçili kişiden odak kişiye kadar olan en kısa akrabalık yolunu (BFS) hesapla
+        // Seçili kişiden odak kişiye kadar en kısa akrabalık yolunu (BFS) hesapla
         const focalNode = layoutNodes.find((n) => n.isFocal) || null;
         const isFocalSelected = Boolean(state.selectedId && focalNode && state.selectedId === focalNode.id);
         const pathPersonIds = new Set();
@@ -2531,7 +2506,6 @@
           const laneShift = laneIdx === 0 ? 0 : (laneIdx % 2 === 1 ? 1 : -1) * Math.ceil(laneIdx / 2) * 11;
           const busY = parentBottom + (childTop - parentBottom) / 2 + laneShift;
 
-          // Temel (pasif) çizgiler
           appendPath(baseLayer, `M ${originX} ${originY} L ${originX} ${busY}`, 'tree-line');
           if (maxX - minX > 0.5) {
             appendPath(baseLayer, `M ${minX} ${busY} L ${maxX} ${busY}`, 'tree-line');
@@ -2541,7 +2515,6 @@
             appendPath(baseLayer, `M ${cx} ${busY} L ${cx} ${c.y}`, 'tree-line');
           });
 
-          // Aktif yol vurgusu (Odak kişiye giden kesintisiz çizgi)
           let leftActive = false;
           let rightActive = false;
           let parentActive = false;
@@ -2753,7 +2726,7 @@
       }
 
       /* ----------------------------------------------------------------------
-         DETAY ÇEKMECESİ
+         DETAY ÇEKMECESİ & AKRABALIK SİLSİLESİ HESAPLAYICI
          ---------------------------------------------------------------------- */
       function buildMapButtons(coordsStr) {
         const c = parseCoords(coordsStr);
@@ -2769,6 +2742,168 @@
             <a href="${appleUrl}" target="_blank" rel="noopener" class="ctrl-btn px-2 py-1 font-mono-theme text-[10px] inline-block">Apple</a>
           </div>
         `;
+      }
+
+      /**
+       * Türkçe özel isimlere ünlü uyumu ve kaynaştırma harfine göre iyelik eki ekler.
+       * Örn: "Mehmet Fatih İpekçi" -> "Mehmet Fatih İpekçi'nin"
+       */
+      function addTurkishGenitive(name) {
+        const clean = String(name || '').trim();
+        if (!clean) return '';
+        const lower = clean.toLocaleLowerCase('tr-TR');
+        const vowels = 'aeıioöuüâîû';
+        const lastChar = lower[lower.length - 1];
+        const endsWithVowel = vowels.includes(lastChar);
+
+        let lastVowel = '';
+        for (let i = lower.length - 1; i >= 0; i--) {
+          if (vowels.includes(lower[i])) {
+            lastVowel = lower[i];
+            break;
+          }
+        }
+
+        let suffix = 'in';
+        if (lastVowel === 'a' || lastVowel === 'ı' || lastVowel === 'â') suffix = 'ın';
+        else if (lastVowel === 'e' || lastVowel === 'i' || lastVowel === 'î') suffix = 'in';
+        else if (lastVowel === 'o' || lastVowel === 'u' || lastVowel === 'û') suffix = 'un';
+        else if (lastVowel === 'ö' || lastVowel === 'ü') suffix = 'ün';
+
+        return `${clean}'${endsWithVowel ? 'n' : ''}${suffix}`;
+      }
+
+      /**
+       * Seçilen kişinin odak kişiyle olan akrabalık zincirini BFS ile bulur ve doğal Türkçe ifadeye çevirir.
+       * Örn: "Mehmet Fatih İpekçi'nin annesinin babası (Dedesi)."
+       */
+      function describeRelationshipToFocal(targetId) {
+        const focal = getPerson(state.settings.focalId) || layoutNodes.find((n) => n.isFocal)?.person || null;
+        if (!focal || !targetId) return '';
+        if (focal.id === targetId) return 'Odak Kişi (Soyağacının Merkezi)';
+
+        const getNeighbors = (personId) => {
+          const u = getPerson(personId);
+          if (!u) return [];
+          const list = [];
+          const seen = new Set();
+          const pushEdge = (to, rel) => {
+            if (!to || to === personId || seen.has(to)) return;
+            seen.add(to);
+            list.push({ to, rel });
+          };
+
+          if (u.fatherId && getPerson(u.fatherId)) pushEdge(u.fatherId, 'father');
+          if (u.motherId && getPerson(u.motherId)) pushEdge(u.motherId, 'mother');
+
+          state.people.forEach((c) => {
+            if (c.fatherId === personId || c.motherId === personId) {
+              pushEdge(c.id, c.gender === 'F' ? 'daughter' : 'son');
+            }
+          });
+
+          state.people.forEach((s) => {
+            if (
+              s.id !== personId &&
+              ((u.fatherId && s.fatherId === u.fatherId) || (u.motherId && s.motherId === u.motherId))
+            ) {
+              pushEdge(s.id, s.gender === 'F' ? 'sibling_f' : 'sibling_m');
+            }
+          });
+
+          const spouseSet = new Set(Array.isArray(u.spouseIds) ? u.spouseIds : []);
+          state.people.forEach((other) => {
+            if (Array.isArray(other.spouseIds) && other.spouseIds.includes(personId)) {
+              spouseSet.add(other.id);
+            }
+          });
+          state.people.forEach((c) => {
+            if (c.fatherId === personId && c.motherId) spouseSet.add(c.motherId);
+            if (c.motherId === personId && c.fatherId) spouseSet.add(c.fatherId);
+          });
+          spouseSet.forEach((sid) => {
+            if (getPerson(sid)) pushEdge(sid, 'spouse');
+          });
+
+          return list;
+        };
+
+        const prev = new Map();
+        const queue = [focal.id];
+        prev.set(focal.id, null);
+
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          if (cur === targetId) break;
+          for (const edge of getNeighbors(cur)) {
+            if (!prev.has(edge.to)) {
+              prev.set(edge.to, { from: cur, rel: edge.rel });
+              queue.push(edge.to);
+            }
+          }
+        }
+
+        if (!prev.has(targetId)) return '';
+
+        const steps = [];
+        let cur = targetId;
+        while (cur !== focal.id) {
+          const info = prev.get(cur);
+          steps.push(info.rel);
+          cur = info.from;
+        }
+        steps.reverse();
+
+        const LABELS = {
+          father: { mid: 'babasının', end: 'babası' },
+          mother: { mid: 'annesinin', end: 'annesi' },
+          spouse: { mid: 'eşinin', end: 'eşi' },
+          son: { mid: 'oğlunun', end: 'oğlu' },
+          daughter: { mid: 'kızının', end: 'kızı' },
+          sibling_m: { mid: 'kardeşinin', end: 'kardeşi' },
+          sibling_f: { mid: 'kardeşinin', end: 'kardeşi' }
+        };
+
+        const chainWords = steps.map((rel, idx) =>
+          idx === steps.length - 1 ? LABELS[rel].end : LABELS[rel].mid
+        );
+
+        const key = steps.join('>');
+        const SHORT_TITLES = {
+          'father>father': 'Dedesi',
+          'mother>father': 'Dedesi',
+          'father>mother': 'Babaannesi',
+          'mother>mother': 'Anneannesi',
+          'father>sibling_m': 'Amcası',
+          'father>sibling_f': 'Halası',
+          'mother>sibling_m': 'Dayısı',
+          'mother>sibling_f': 'Teyzesi',
+          'father>sibling_m>spouse': 'Yengesi',
+          'mother>sibling_m>spouse': 'Yengesi',
+          'father>sibling_f>spouse': 'Eniştesi',
+          'mother>sibling_f>spouse': 'Eniştesi',
+          'sibling_m>son': 'Yeğeni',
+          'sibling_m>daughter': 'Yeğeni',
+          'sibling_f>son': 'Yeğeni',
+          'sibling_f>daughter': 'Yeğeni',
+          'father>sibling_m>son': 'Kuzeni',
+          'father>sibling_m>daughter': 'Kuzeni',
+          'father>sibling_f>son': 'Kuzeni',
+          'father>sibling_f>daughter': 'Kuzeni',
+          'mother>sibling_m>son': 'Kuzeni',
+          'mother>sibling_m>daughter': 'Kuzeni',
+          'mother>sibling_f>son': 'Kuzeni',
+          'mother>sibling_f>daughter': 'Kuzeni',
+          'spouse>father': 'Kayınpederi',
+          'spouse>mother': 'Kayınvalidesi',
+          'son>son': 'Torunu',
+          'son>daughter': 'Torunu',
+          'daughter>son': 'Torunu',
+          'daughter>daughter': 'Torunu'
+        };
+
+        const titleSuffix = SHORT_TITLES[key] ? ` (${SHORT_TITLES[key]})` : '';
+        return `${addTurkishGenitive(focal.fullName)} ${chainWords.join(' ')}${titleSuffix}.`;
       }
 
       function openDrawer(personId) {
@@ -2868,6 +3003,7 @@
 
         const birthDisp = formatDateDMY(p.birthDate) || '?';
         const deathDisp = formatDateDMY(p.deathDate) || '?';
+        const focalRelText = describeRelationshipToFocal(p.id) || 'Odak kişiyle henüz akrabalık bağı kurulmamış.';
 
         document.getElementById('drawer-body').innerHTML = `
           <div class="flex items-start gap-4">
@@ -2935,6 +3071,10 @@
 
           <div class="pt-4 border-t space-y-2" style="border-color: var(--border-subtle);">
             <h3 class="font-mono-theme text-[10px] uppercase tracking-widest" style="color: var(--text-muted);">Aile Bağları</h3>
+            <div id="drawer-focal-relation" class="px-3 py-2.5 border-l-4 border text-xs font-medium leading-relaxed" style="background-color: var(--accent-soft); border-color: var(--accent); color: var(--text-primary); border-radius: var(--radius-btn);">
+              <div class="font-mono-theme text-[9px] uppercase tracking-wider mb-0.5" style="color: var(--accent);">Akrabalık Bağı</div>
+              <div>${escapeHtml(focalRelText)}</div>
+            </div>
             ${relChip(father, 'Babası')}
             ${relChip(mother, 'Annesi')}
             ${spouses.map((sp, i) => relChip(sp, spouses.length > 1 ? `${i + 1}. Eşi` : 'Eşi')).join('')}
@@ -2973,7 +3113,7 @@
       }
 
       /* ----------------------------------------------------------------------
-         HARİTA GÖRÜNÜMÜ (OpenStreetMap — API Anahtarsız) & KONUM SEÇİCİ
+         HARİTA GÖRÜNÜMÜ & KONUM SEÇİCİ
          ---------------------------------------------------------------------- */
       function getSkyIcon(type) {
         const configs = {
@@ -3960,7 +4100,6 @@
           document.getElementById('btn-show-spec').classList.add('hidden');
         });
 
-        // Aile Şifresi (Sunucu Korumalı Firebase Auth Girişi)
         document.getElementById('form-family-pass').addEventListener('submit', async (e) => {
           e.preventDefault();
           clearAuthError();
@@ -3979,7 +4118,6 @@
           }
         });
 
-        // Yönetici Girişi (Firebase Auth)
         document.getElementById('btn-toggle-admin-login').addEventListener('click', () => {
           document.getElementById('form-admin-login').classList.toggle('hidden');
           document.getElementById('input-admin-email').focus();
@@ -4003,12 +4141,10 @@
           }
         });
 
-        // Üst Menü
         document.getElementById('view-tree-btn').addEventListener('click', () => switchView('tree'));
         document.getElementById('view-map-btn').addEventListener('click', () => switchView('map'));
         document.getElementById('btn-logout').addEventListener('click', logoutApp);
 
-        // PNG/PDF Export Modalı
         document.getElementById('btn-open-export').addEventListener('click', () => {
           const sel = document.getElementById('export-focal-select');
           sel.innerHTML =
@@ -4032,7 +4168,6 @@
           exportTreeAsPDF(document.getElementById('export-focal-select').value);
         });
 
-        // Konum Otomatik Tamamlama & Haritadan Seçici
         setupPlaceAutocomplete('f-birthPlace', 'f-birthCoords', 'suggest-birthPlace');
         setupPlaceAutocomplete('f-deathPlace', 'f-deathCoords', 'suggest-deathPlace');
         setupPlaceAutocomplete('f-gravePlace', 'f-graveCoords', 'suggest-gravePlace');
@@ -4056,7 +4191,6 @@
           showToast('Konum haritadan seçildi.');
         });
 
-        // Arama Çubuğu
         const searchInput = document.getElementById('search-input');
         const searchBox = document.getElementById('search-results');
         searchInput.addEventListener('input', () => {
@@ -4102,7 +4236,6 @@
           }
         });
 
-        // Harita Filtreleri
         document.querySelectorAll('[data-map-filter]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const k = btn.dataset.mapFilter;
@@ -4112,7 +4245,6 @@
           });
         });
 
-        // Detay Çekmecesi
         document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
         document.getElementById('drawer-edit-btn').addEventListener('click', () => {
           if (state.selectedId) openPersonModal(state.selectedId);
@@ -4123,7 +4255,6 @@
 
         document.getElementById('btn-empty-add-first').addEventListener('click', () => openPersonModal(null));
 
-        // Yönetici Paneli
         document.getElementById('btn-open-admin').addEventListener('click', () => openAdminModal('people'));
         document.getElementById('btn-close-admin').addEventListener('click', () => {
           document.getElementById('admin-modal').classList.add('hidden');
@@ -4134,7 +4265,6 @@
         document.getElementById('admin-search-input').addEventListener('input', renderAdminPeopleList);
         document.getElementById('btn-admin-new-person').addEventListener('click', () => openPersonModal(null));
 
-        // Ayarlar Kaydet
         document.getElementById('admin-tab-settings').addEventListener('submit', async (e) => {
           e.preventDefault();
           state.settings.familyTitle = document.getElementById('set-family-title').value.trim() || 'İpekçi Ailesi';
@@ -4152,7 +4282,6 @@
           }
         });
 
-        // JSON Yedek
         document.getElementById('btn-open-json').addEventListener('click', () => {
           document.getElementById('json-textarea').value = JSON.stringify(
             { settings: state.settings, people: state.people },
@@ -4198,7 +4327,6 @@
           }
         });
 
-        // Kişi Modalı
         document.getElementById('tab-person-new').addEventListener('click', () => setQuickLinkMode('new'));
         document.getElementById('tab-person-existing').addEventListener('click', () => setQuickLinkMode('existing'));
         document.getElementById('existing-link-search').addEventListener('input', renderExistingLinkList);
@@ -4274,7 +4402,6 @@
           renderFormSources();
         });
 
-        // Kişi Kaydet (Buluta)
         document.getElementById('person-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const existingId = document.getElementById('f-id').value;
@@ -4344,7 +4471,6 @@
           }
         });
 
-        // Onay Modalı
         document.getElementById('confirm-cancel').addEventListener('click', () => {
           document.getElementById('confirm-modal').classList.add('hidden');
           confirmCallback = null;
@@ -4355,7 +4481,6 @@
           confirmCallback = null;
         });
 
-        // Kanvas Pan & Zoom
         const vp = document.getElementById('tree-viewport');
         vp.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
