@@ -2694,7 +2694,7 @@
         const padY = vp.clientWidth < 640 ? 64 : 84;
         const scaleX = (vp.clientWidth - padX * 2) / treeW;
         const scaleY = (vp.clientHeight - padY * 2) / treeH;
-        state.scale = Math.max(0.28, Math.min(1.0, Math.min(scaleX, scaleY)));
+        state.scale = Math.max(0.03, Math.min(1.0, Math.min(scaleX, scaleY)));
         state.tx = (vp.clientWidth - treeW * state.scale) / 2 - minX * state.scale;
         state.ty = (vp.clientHeight - treeH * state.scale) / 2 - minY * state.scale;
         applyTransform(animate);
@@ -2714,7 +2714,7 @@
       function zoomAt(factor, clientX, clientY) {
         const vp = document.getElementById('tree-viewport');
         const prev = state.scale;
-        const next = Math.max(0.32, Math.min(2.0, prev * factor));
+        const next = Math.max(0.05, Math.min(2.0, prev * factor));
         if (next === prev) return;
         const rect = vp.getBoundingClientRect();
         const x = clientX - rect.left;
@@ -3583,7 +3583,8 @@
           showToast('PDF kütüphanesi yüklenemedi, lütfen PNG deneyin.');
           return;
         }
-        const imgData = canvas.toDataURL('image/png');
+        // JPEG kullan: PNG ham bitmap gibi gömülüp ~200MB'lık dosya üretiyordu; JPEG sıkıştırmalı (~birkaç MB).
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
         const orientation = canvas.width >= canvas.height ? 'l' : 'p';
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({
@@ -3591,7 +3592,7 @@
           unit: 'px',
           format: [canvas.width / 2, canvas.height / 2]
         });
-        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+        pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width / 2, canvas.height / 2);
         pdf.save(`${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.pdf`);
         document.getElementById('export-modal').classList.add('hidden');
         showToast('Soyağacı PDF olarak indirildi.');
@@ -4571,34 +4572,73 @@
           },
           { passive: false }
         );
+        const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+        const touchMid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+        const startPan = (touch) => {
+          state.isDragging = true;
+          state.dragStartX = touch.clientX;
+          state.dragStartY = touch.clientY;
+          state.dragOriginTx = state.tx;
+          state.dragOriginTy = state.ty;
+        };
         vp.addEventListener(
           'touchstart',
           (e) => {
-            if (e.touches.length !== 1) return;
-            state.isDragging = true;
-            state.hasDragged = false;
-            state.dragStartX = e.touches[0].clientX;
-            state.dragStartY = e.touches[0].clientY;
-            state.dragOriginTx = state.tx;
-            state.dragOriginTy = state.ty;
+            if (e.touches.length === 2) {
+              // İki parmak: pinch (kıstırarak yakınlaştır/uzaklaştır)
+              state.isPinching = true;
+              state.isDragging = false;
+              state.hasDragged = true;
+              state.pinchDist = touchDist(e.touches);
+              const m = touchMid(e.touches);
+              state.pinchMidX = m.x;
+              state.pinchMidY = m.y;
+            } else if (e.touches.length === 1) {
+              state.isPinching = false;
+              state.hasDragged = false;
+              startPan(e.touches[0]);
+            }
           },
           { passive: true }
         );
         vp.addEventListener(
           'touchmove',
           (e) => {
-            if (!state.isDragging || e.touches.length !== 1) return;
-            const dx = e.touches[0].clientX - state.dragStartX;
-            const dy = e.touches[0].clientY - state.dragStartY;
-            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) state.hasDragged = true;
-            state.tx = state.dragOriginTx + dx;
-            state.ty = state.dragOriginTy + dy;
-            applyTransform(false);
+            if (state.isPinching && e.touches.length === 2) {
+              e.preventDefault();
+              const dist = touchDist(e.touches);
+              const m = touchMid(e.touches);
+              // İki parmağın ortası kayarsa ağacı da kaydır (pinch + pan)
+              state.tx += m.x - state.pinchMidX;
+              state.ty += m.y - state.pinchMidY;
+              if (state.pinchDist > 0) zoomAt(dist / state.pinchDist, m.x, m.y);
+              applyTransform(false);
+              state.pinchDist = dist;
+              state.pinchMidX = m.x;
+              state.pinchMidY = m.y;
+              return;
+            }
+            if (state.isDragging && e.touches.length === 1) {
+              const dx = e.touches[0].clientX - state.dragStartX;
+              const dy = e.touches[0].clientY - state.dragStartY;
+              if (Math.abs(dx) > 5 || Math.abs(dy) > 5) state.hasDragged = true;
+              state.tx = state.dragOriginTx + dx;
+              state.ty = state.dragOriginTy + dy;
+              applyTransform(false);
+            }
           },
-          { passive: true }
+          { passive: false }
         );
-        vp.addEventListener('touchend', () => {
-          state.isDragging = false;
+        vp.addEventListener('touchend', (e) => {
+          if (e.touches.length === 0) {
+            state.isDragging = false;
+            state.isPinching = false;
+            setTimeout(() => (state.hasDragged = false), 60);
+          } else if (e.touches.length === 1) {
+            // İki parmaktan tek parmağa düşünce kalan parmakla pan'e devam et
+            state.isPinching = false;
+            startPan(e.touches[0]);
+          }
         });
 
         document.getElementById('zoom-in').addEventListener('click', () => {
