@@ -274,11 +274,11 @@
       user-select: none;
     }
 
-    /* Kişi Kartı (İki İsimli Kişiler İçin Ferah Boyut) */
+    /* Kişi Kartı (Tam Yer Bilgileri & Mezar Satırı İçin Ferah Boyut) */
     .person-card {
       position: absolute;
-      width: 252px;
-      height: 124px;
+      width: 274px;
+      height: 152px;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-card);
@@ -290,6 +290,26 @@
         border-color 0.2s ease,
         box-shadow 0.2s ease,
         transform 0.18s ease;
+    }
+
+    .card-grave-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      padding: 1px 4px;
+      margin-left: -4px;
+      border-radius: var(--radius-btn);
+      color: var(--accent);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .card-grave-btn:hover {
+      background-color: var(--accent-soft);
     }
 
     .person-card:hover {
@@ -1253,8 +1273,8 @@
       };
 
       const FAMILY_EMAIL = 'soyagaci@ipekci.com';
-      const CARD_W = 252;
-      const CARD_H = 124;
+      const CARD_W = 274;
+      const CARD_H = 152;
 
       const THEME_META = {
         tugrul: {
@@ -1352,6 +1372,7 @@
       let leafletMap = null;
       let leafletTileLayer = null;
       let leafletMarkersLayer = null;
+      let mapMarkerIndex = new Map();
       let confirmCallback = null;
       let pickerMap = null;
       let pickerTileLayer = null;
@@ -1784,9 +1805,9 @@
         });
 
         const sortedGens = Array.from(rows.keys()).sort((a, b) => a - b);
-        const ROW_GAP = 224;
+        const ROW_GAP = 256;
         const PAIR_GAP = 38;
-        const SIBLING_GAP = 56;
+        const SIBLING_GAP = 48;
         const INLAW_GAP = 148;
         const BRANCH_GAP = 238;
         const CENTER_X = 1800;
@@ -1924,6 +1945,97 @@
           return units;
         }
 
+        /**
+         * Bir satırdaki birimleri, aynı anne-babadan olan kardeşler asla başka aileler
+         * tarafından bölünmeyecek şekilde zincirler:
+         * İki aileyi birleştiren köprü çiftlerde (ör. Ahmet & Nuran) sol eşin kardeşleri
+         * hemen soluna, sağ eşin kardeşleri hemen sağına bitişik dizilir.
+         */
+        function orderRowKeepingSiblingClusters(units, scoreFn) {
+          if (!units || units.length <= 1) return units || [];
+
+          const unitScore = new Map();
+          units.forEach((u) => unitScore.set(u, scoreFn(u)));
+
+          // 1) İki farklı aileyi birleştiren köprü çiftleri tespit et
+          const bridges = units.filter((u) => {
+            if (u.members.length !== 2) return false;
+            const k0 = getPersonParentKey(u.members[0]);
+            const k1 = getPersonParentKey(u.members[1]);
+            return Boolean(k0 && k1 && k0 !== k1);
+          });
+
+          const used = new Set();
+          const chains = [];
+
+          // 2) Her köprü çiftin soluna sol-eşin kardeşlerini, sağına sağ-eşin kardeşlerini bağla
+          bridges.forEach((bridge) => {
+            if (used.has(bridge)) return;
+            used.add(bridge);
+
+            const leftKey = getPersonParentKey(bridge.members[0]);
+            const rightKey = getPersonParentKey(bridge.members[1]);
+
+            const leftSibs = units
+              .filter((u) => !used.has(u) && u.parentKeys.length === 1 && u.parentKeys[0] === leftKey)
+              .sort(compareUnitsByBirth);
+            leftSibs.forEach((u) => used.add(u));
+
+            const rightSibs = units
+              .filter((u) => !used.has(u) && u.parentKeys.length === 1 && u.parentKeys[0] === rightKey)
+              .sort(compareUnitsByBirth);
+            rightSibs.forEach((u) => used.add(u));
+
+            chains.push([...leftSibs, bridge, ...rightSibs]);
+          });
+
+          // 3) Kalan birimleri aynı parentKey altında bütün bloklar halinde grupla
+          const remainingByKey = new Map();
+          const singles = [];
+          units.forEach((u) => {
+            if (used.has(u)) return;
+            if (u.parentKey) {
+              if (!remainingByKey.has(u.parentKey)) remainingByKey.set(u.parentKey, []);
+              remainingByKey.get(u.parentKey).push(u);
+            } else {
+              singles.push(u);
+            }
+          });
+
+          remainingByKey.forEach((group) => {
+            group.sort((a, b) => {
+              const sa = unitScore.get(a);
+              const sb = unitScore.get(b);
+              if (Number.isFinite(sa) && Number.isFinite(sb) && Math.abs(sa - sb) > 0.25) return sa - sb;
+              return compareUnitsByBirth(a, b);
+            });
+            chains.push(group);
+          });
+
+          singles.forEach((u) => chains.push([u]));
+
+          // 4) Zincirleri kendi ortalama hedef X skorlarına göre sırala
+          const chainScore = (chain) => {
+            const vals = chain.map((u) => unitScore.get(u)).filter((v) => Number.isFinite(v));
+            if (vals.length === 0) return Number.POSITIVE_INFINITY;
+            return vals.reduce((s, v) => s + v, 0) / vals.length;
+          };
+
+          chains.sort((a, b) => {
+            const sa = chainScore(a);
+            const sb = chainScore(b);
+            if (Number.isFinite(sa) && Number.isFinite(sb) && Math.abs(sa - sb) > 0.25) return sa - sb;
+            if (Number.isFinite(sa) !== Number.isFinite(sb)) return Number.isFinite(sa) ? -1 : 1;
+            return compareUnitsByBirth(a[0], b[0]);
+          });
+
+          return chains.flat();
+        }
+
+        function compareUnitsByBirth(a, b) {
+          return compareByBirthDate(a.primary, b.primary);
+        }
+
         function packRowSymmetrically(units, gapOrFn) {
           if (!units || units.length === 0) return;
           const getGap = typeof gapOrFn === 'function' ? gapOrFn : () => gapOrFn;
@@ -2037,24 +2149,21 @@
           rowUnits.set(gen, buildUnitsForRow(gen));
         });
 
+        // 1) Başlangıçta odak kuşağını (gen = 0) kardeş bütünlüğüyle yerleştir
         if (rowUnits.has(0)) {
-          const units0 = rowUnits.get(0);
-          units0.sort((a, b) => {
-            if (a.parentKey !== b.parentKey) {
-              if (!a.parentKey) return 1;
-              if (!b.parentKey) return -1;
-              return a.parentKey.localeCompare(b.parentKey);
-            }
-            return compareByBirthDate(a.primary, b.primary);
-          });
-          units0.forEach((u) => {
+          const ordered0 = orderRowKeepingSiblingClusters(rowUnits.get(0), (u) =>
+            u.members.some((m) => m.id === focal.id) ? CENTER_X : Number.POSITIVE_INFINITY
+          );
+          rowUnits.set(0, ordered0);
+          ordered0.forEach((u) => {
             u.targetCenter = CENTER_X;
             u.weight = 1;
           });
-          packRowSymmetrically(units0, getUnitGap);
-          syncRowPositions(units0);
+          packRowSymmetrically(ordered0, getUnitGap);
+          syncRowPositions(ordered0);
         }
 
+        // 2) Odak kuşağından yukarıya doğru (gen = -1, -2, ...) kardeş bütünlüğünü koruyarak sırala
         const upGens = sortedGens.filter((g) => g < 0).sort((a, b) => b - a);
         upGens.forEach((gen) => {
           const units = rowUnits.get(gen);
@@ -2081,43 +2190,41 @@
             }
           });
 
-          units.sort((a, b) => {
-            const ac = a._childX != null ? a._childX : Number.POSITIVE_INFINITY;
-            const bc = b._childX != null ? b._childX : Number.POSITIVE_INFINITY;
-            if (Math.abs(ac - bc) > 0.25) return ac - bc;
-            return compareByBirthDate(a.primary, b.primary);
-          });
+          const ordered = orderRowKeepingSiblingClusters(units, (u) =>
+            u._childX != null ? u._childX : Number.POSITIVE_INFINITY
+          );
+          rowUnits.set(gen, ordered);
 
-          units.forEach((u) => {
+          ordered.forEach((u) => {
             u.targetCenter = u._childX != null ? u._childX : CENTER_X;
-            u.weight = u._childX != null ? 1.5 : 1;
+            u.weight = u._childX != null ? 2 : 1;
           });
-          packRowSymmetrically(units, getUnitGap);
-          syncRowPositions(units);
+          packRowSymmetrically(ordered, getUnitGap);
+          syncRowPositions(ordered);
         });
 
-        const downGens = sortedGens.filter((g) => g > 0).sort((a, b) => a - b);
-        downGens.forEach((gen) => {
+        // 3) Üst kuşaklar netleştikten sonra gen >= 0 kuşaklarını ebeveyn sırasına göre yeniden diz
+        const downAndFocalGens = sortedGens.filter((g) => g >= 0).sort((a, b) => a - b);
+        downAndFocalGens.forEach((gen) => {
           const units = rowUnits.get(gen);
           units.forEach((u) => {
             u._parentX = computeUnitParentTarget(u);
           });
 
-          units.sort((a, b) => {
-            const ac = a._parentX != null ? a._parentX : Number.POSITIVE_INFINITY;
-            const bc = b._parentX != null ? b._parentX : Number.POSITIVE_INFINITY;
-            if (Math.abs(ac - bc) > 0.25) return ac - bc;
-            return compareByBirthDate(a.primary, b.primary);
-          });
+          const ordered = orderRowKeepingSiblingClusters(units, (u) =>
+            u._parentX != null ? u._parentX : Number.POSITIVE_INFINITY
+          );
+          rowUnits.set(gen, ordered);
 
-          units.forEach((u) => {
+          ordered.forEach((u) => {
             u.targetCenter = u._parentX != null ? u._parentX : CENTER_X;
-            u.weight = 1;
+            u.weight = u._parentX != null ? 1.5 : 1;
           });
-          packRowSymmetrically(units, getUnitGap);
-          syncRowPositions(units);
+          packRowSymmetrically(ordered, getUnitGap);
+          syncRowPositions(ordered);
         });
 
+        // 4) Çok aşamalı simetri gevşetme (sıra bozulmadan X koordinatları dengelenir)
         for (let pass = 0; pass < 8; pass++) {
           sortedGens.forEach((gen) => {
             const units = rowUnits.get(gen);
@@ -2125,14 +2232,14 @@
               const pTarget = computeUnitParentTarget(u);
               const cTarget = computeUnitChildTarget(u, gen + 1);
               if (pTarget != null && cTarget != null) {
-                u.targetCenter = gen < 0 ? pTarget * 0.72 + cTarget * 0.28 : pTarget * 0.55 + cTarget * 0.45;
+                u.targetCenter = gen < 0 ? pTarget * 0.5 + cTarget * 0.5 : pTarget * 0.55 + cTarget * 0.45;
                 u.weight = 2;
-              } else if (pTarget != null) {
-                u.targetCenter = pTarget;
-                u.weight = 1.4;
               } else if (cTarget != null) {
                 u.targetCenter = cTarget;
-                u.weight = 1.4;
+                u.weight = gen < 0 ? 3.2 : 1.6;
+              } else if (pTarget != null) {
+                u.targetCenter = pTarget;
+                u.weight = 1.6;
               } else {
                 u.targetCenter = u.centerX;
                 u.weight = 0.8;
@@ -2148,14 +2255,14 @@
               const pTarget = computeUnitParentTarget(u);
               const cTarget = computeUnitChildTarget(u, gen + 1);
               if (pTarget != null && cTarget != null) {
-                u.targetCenter = gen < 0 ? pTarget * 0.65 + cTarget * 0.35 : pTarget * 0.5 + cTarget * 0.5;
+                u.targetCenter = gen < 0 ? pTarget * 0.45 + cTarget * 0.55 : pTarget * 0.5 + cTarget * 0.5;
                 u.weight = 2;
               } else if (cTarget != null) {
                 u.targetCenter = cTarget;
-                u.weight = 1.6;
+                u.weight = gen < 0 ? 3.5 : 1.6;
               } else if (pTarget != null) {
                 u.targetCenter = pTarget;
-                u.weight = 1.2;
+                u.weight = 1.4;
               } else {
                 u.targetCenter = u.centerX;
                 u.weight = 0.8;
@@ -2623,19 +2730,56 @@
               ? `${bYear}${age !== null ? ` (${age} yaş)` : ''}`
               : `${bYear} — ${dYear}${age !== null ? ` (${age})` : ''}`;
 
-          const bCity = p.birthPlace ? p.birthPlace.split(',')[0].trim() : '';
-          const dCity = p.isAlive === false && p.deathPlace ? p.deathPlace.split(',')[0].trim() : '';
-          const placeLine = dCity && dCity !== bCity ? `${bCity || '?'} → ${dCity}` : bCity || 'Yer bilinmiyor';
+          const birthPlaceFull = (p.birthPlace || '').trim();
+          const deathPlaceFull = p.isAlive === false ? (p.deathPlace || '').trim() : '';
+          const gravePlaceFull = p.isAlive === false ? (p.gravePlace || '').trim() : '';
+          const hasGraveCoords = p.isAlive === false && Boolean(parseCoords(p.graveCoords));
 
           const { given, surname } = splitFullName(p.fullName);
           const safeGiven = escapeHtml(given);
           const safeSurname = escapeHtml(surname);
           const safeNick = escapeHtml(p.nickname);
-          const safePlace = escapeHtml(placeLine);
 
           const avatarHtml = p.photoUrl
             ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.fullName)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentNode.textContent='${escapeHtml(getInitials(p.fullName))}'" />`
             : escapeHtml(getInitials(p.fullName));
+
+          const birthIconSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="shrink-0 opacity-75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>`;
+          const deathIconSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="shrink-0 opacity-75"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+          const graveIconSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><path d="M12 3c-1.8 1.2-3 2.8-3 5v11h6V8c0-2.2-1.2-3.8-3-5z"/><path d="M6 19h12"/><path d="M10.5 10h3M10.5 13h3"/></svg>`;
+
+          const birthRowHtml = `
+            <div class="font-mono-theme text-[9.5px] flex items-center gap-1 truncate mt-1" style="color: var(--text-muted);" title="Doğum: ${escapeHtml(birthPlaceFull || 'Yer bilinmiyor')}">
+              ${birthIconSvg}
+              <span class="truncate">${escapeHtml(birthPlaceFull || 'Yer bilinmiyor')}</span>
+            </div>
+          `;
+
+          const deathRowHtml = deathPlaceFull
+            ? `
+              <div class="font-mono-theme text-[9.5px] flex items-center gap-1 truncate mt-0.5" style="color: var(--text-muted);" title="Vefat: ${escapeHtml(deathPlaceFull)}">
+                ${deathIconSvg}
+                <span class="truncate">${escapeHtml(deathPlaceFull)}</span>
+              </div>
+            `
+            : '';
+
+          const graveRowHtml =
+            p.isAlive === false && (gravePlaceFull || hasGraveCoords)
+              ? `
+                <div class="mt-0.5 leading-none">
+                  <button
+                    type="button"
+                    data-grave-map="${p.id}"
+                    class="card-grave-btn font-mono-theme text-[9.5px]"
+                    title="Haritada mezar konumunu göster: ${escapeHtml(gravePlaceFull || 'Mezar Konumu')}"
+                  >
+                    ${graveIconSvg}
+                    <span class="truncate underline decoration-dotted underline-offset-2">${escapeHtml(gravePlaceFull || 'Mezar Konumu')}</span>
+                  </button>
+                </div>
+              `
+              : '';
 
           card.innerHTML = `
             <div class="gender-bar ${p.gender === 'F' ? 'gender-F' : 'gender-M'}"></div>
@@ -2647,9 +2791,20 @@
               ${safeSurname ? `<div class="card-name truncate">${safeSurname}</div>` : ''}
               ${p.nickname ? `<div class="text-[10.5px] italic truncate mt-0.5" style="color: var(--accent);">“${safeNick}”</div>` : ''}
               <div class="font-mono-theme text-[10.5px] mt-1" style="color: var(--text-secondary);">${dateLine}</div>
-              <div class="font-mono-theme text-[10px] truncate mt-0.5" style="color: var(--text-muted);">${safePlace}</div>
+              ${birthRowHtml}
+              ${deathRowHtml}
+              ${graveRowHtml}
             </div>
           `;
+
+          const graveBtn = card.querySelector('[data-grave-map]');
+          if (graveBtn) {
+            graveBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (state.hasDragged) return;
+              focusMapOnPersonGrave(p.id);
+            });
+          }
 
           card.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -3160,6 +3315,7 @@
       function renderMapMarkers() {
         if (!leafletMap || !leafletMarkersLayer) return;
         leafletMarkersLayer.clearLayers();
+        mapMarkerIndex = new Map();
 
         const groups = new Map();
         const addPin = (type, coordsStr, placeLabel, person) => {
@@ -3182,7 +3338,7 @@
         });
 
         const typeTitle = { birth: 'Doğum', death: 'Vefat', grave: 'Mezar' };
-        groups.forEach((g) => {
+        groups.forEach((g, key) => {
           const marker = L.marker([g.lat, g.lng], { icon: getSkyIcon(g.type) });
           const listHtml = g.items
             .map(
@@ -3198,7 +3354,39 @@
             </div>
           `);
           marker.addTo(leafletMarkersLayer);
+          mapMarkerIndex.set(key, marker);
         });
+      }
+
+      /**
+       * Kişi kartındaki mezar yeri satırına tıklandığında Harita görünümüne geçip
+       * ilgili kişinin mezar konumuna odaklanır ve bilgi balonunu açar.
+       */
+      function focusMapOnPersonGrave(personId) {
+        const p = getPerson(personId);
+        if (!p) return;
+        const c = parseCoords(p.graveCoords);
+        if (!c) {
+          showToast('Bu kişinin mezar koordinatı henüz kayıtlı değil.');
+          return;
+        }
+
+        if (!state.mapFilters.grave) {
+          state.mapFilters.grave = true;
+          const btn = document.querySelector('[data-map-filter="grave"]');
+          if (btn) btn.classList.add('active');
+        }
+
+        switchView('map');
+        setTimeout(() => {
+          if (!leafletMap) return;
+          leafletMap.invalidateSize();
+          renderMapMarkers();
+          leafletMap.setView([c.lat, c.lng], 15, { animate: true });
+          const key = `grave|${c.lat.toFixed(3)}|${c.lng.toFixed(3)}`;
+          const marker = mapMarkerIndex.get(key);
+          if (marker) marker.openPopup();
+        }, 160);
       }
 
       window.__openFromMap = function (id) {
@@ -3227,12 +3415,18 @@
           const res = await fetch(url);
           if (!res.ok) return [];
           const data = await res.json();
-          return data.map((item) => ({
-            label: item.display_name,
-            shortLabel: item.display_name.split(',').slice(0, 2).join(', '),
-            lat: parseFloat(item.lat),
-            lng: parseFloat(item.lon)
-          }));
+          return data.map((item) => {
+            const parts = item.display_name
+              .split(',')
+              .map((s) => s.trim())
+              .filter((s) => s && !/^\d{5}$/.test(s) && s.toLocaleLowerCase('tr-TR') !== 'türkiye');
+            return {
+              label: item.display_name,
+              shortLabel: parts.slice(0, 3).join(', ') || item.display_name,
+              lat: parseFloat(item.lat),
+              lng: parseFloat(item.lon)
+            };
+          });
         } catch (err) {
           return [];
         }
@@ -3488,11 +3682,26 @@
           ctx.font = `400 11px ${pal.fontMono}`;
           ctx.fillText(dateLine, x + 70, nextY, CARD_W - 82);
 
-          const bCity = p.birthPlace ? p.birthPlace.split(',')[0].trim() : '';
-          if (bCity) {
+          const bFull = (p.birthPlace || '').trim();
+          const dFull = p.isAlive === false ? (p.deathPlace || '').trim() : '';
+          const gFull = p.isAlive === false ? (p.gravePlace || '').trim() : '';
+          let placeY = nextY + 16;
+          if (bFull) {
             ctx.fillStyle = pal.muted;
-            ctx.font = `400 10.5px ${pal.fontMono}`;
-            ctx.fillText(bCity, x + 70, nextY + 16, CARD_W - 82);
+            ctx.font = `400 10px ${pal.fontMono}`;
+            ctx.fillText(`D: ${bFull}`, x + 70, placeY, CARD_W - 82);
+            placeY += 14;
+          }
+          if (dFull) {
+            ctx.fillStyle = pal.muted;
+            ctx.font = `400 10px ${pal.fontMono}`;
+            ctx.fillText(`V: ${dFull}`, x + 70, placeY, CARD_W - 82);
+            placeY += 14;
+          }
+          if (gFull) {
+            ctx.fillStyle = pal.accent;
+            ctx.font = `400 10px ${pal.fontMono}`;
+            ctx.fillText(`M: ${gFull}`, x + 70, placeY, CARD_W - 82);
           }
         });
 
