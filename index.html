@@ -1808,77 +1808,9 @@
         const ROW_GAP = 256;
         const PAIR_GAP = 38;
         const SIBLING_GAP = 48;
-        const INLAW_GAP = 148;
-        const BRANCH_GAP = 238;
+        const FAMILY_GAP = 84;
         const CENTER_X = 1800;
         const BASE_Y = 960;
-
-        const childrenByParent = new Map();
-        state.people.forEach((p) => {
-          if (!genMap.has(p.id)) return;
-          [p.fatherId, p.motherId].forEach((pid) => {
-            if (!pid || !genMap.has(pid)) return;
-            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
-            childrenByParent.get(pid).push(p.id);
-          });
-        });
-
-        const descendantGenCache = new Map();
-        function getDescendantsMap(personId) {
-          if (descendantGenCache.has(personId)) return descendantGenCache.get(personId);
-          const map = new Map();
-          const q = [personId];
-          while (q.length > 0) {
-            const cur = q.shift();
-            const kids = childrenByParent.get(cur) || [];
-            kids.forEach((cid) => {
-              if (!map.has(cid)) {
-                map.set(cid, genMap.get(cid));
-                q.push(cid);
-              }
-            });
-          }
-          descendantGenCache.set(personId, map);
-          return map;
-        }
-
-        function getUnitDescendants(u) {
-          if (u._descMap) return u._descMap;
-          const merged = new Map();
-          u.members.forEach((m) => {
-            const dm = getDescendantsMap(m.id);
-            dm.forEach((g, id) => {
-              if (!merged.has(id) || g < merged.get(id)) merged.set(id, g);
-            });
-          });
-          u._descMap = merged;
-          return merged;
-        }
-
-        function getUnitGap(u1, u2) {
-          if (!u1 || !u2) return SIBLING_GAP;
-          if (u1.parentKey && u1.parentKey === u2.parentKey) return SIBLING_GAP;
-
-          if (u1.gen < 0) {
-            const d1 = getUnitDescendants(u1);
-            const d2 = getUnitDescendants(u2);
-            let minCommonGen = Infinity;
-            d1.forEach((g, id) => {
-              if (d2.has(id)) {
-                const cg = Math.min(g, d2.get(id));
-                if (cg < minCommonGen) minCommonGen = cg;
-              }
-            });
-            if (minCommonGen !== Infinity) {
-              const dist = minCommonGen - u1.gen;
-              if (dist <= 2) return INLAW_GAP;
-              return Math.min(340, INLAW_GAP + (dist - 2) * 95);
-            }
-            return BRANCH_GAP;
-          }
-
-          return INLAW_GAP;
-        }
 
         function getPersonParentKey(p) {
           const f = p.fatherId && genMap.has(p.fatherId) ? p.fatherId : '';
@@ -1945,371 +1877,284 @@
           return units;
         }
 
-        /**
-         * Bir satırdaki birimleri, aynı anne-babadan olan kardeşler asla başka aileler
-         * tarafından bölünmeyecek şekilde zincirler:
-         * İki aileyi birleştiren köprü çiftlerde (ör. Ahmet & Nuran) sol eşin kardeşleri
-         * hemen soluna, sağ eşin kardeşleri hemen sağına bitişik dizilir.
-         */
-        function orderRowKeepingSiblingClusters(units, scoreFn) {
-          if (!units || units.length <= 1) return units || [];
+        /* ------------------------------------------------------------------
+           YERLEŞİM: Kum saati (hourglass) ağaç düzeni
+           - Odak kişinin biriminden başlanır; her birim bir kez yerleştirilir.
+           - Aşağı yönde çocuklar yan yana dizilir, ebeveyn çocukların tam ortasına oturur.
+           - Yukarı yönde her eşin anne-babası kendi tarafına (baba tarafı sol, anne tarafı sağ)
+             konur; o kişinin kardeşleri de dışa doğru dizilir ve ebeveyn hepsinin ortasında kalır.
+           - Çakışmalar satır bazlı kontur kontrolüyle çözülür; kartlar asla üst üste binmez.
+           ------------------------------------------------------------------ */
+        const allUnits = [];
+        sortedGens.forEach((gen) => allUnits.push(...buildUnitsForRow(gen)));
+        const unitOf = new Map();
+        allUnits.forEach((u) => u.members.forEach((m) => unitOf.set(m.id, u)));
 
-          const unitScore = new Map();
-          units.forEach((u) => unitScore.set(u, scoreFn(u)));
+        const memberOffset = (u, idx) =>
+          u.members.length === 1 ? 0 : (idx === 0 ? -1 : 1) * ((CARD_W + PAIR_GAP) / 2);
 
-          // 1) İki farklı aileyi birleştiren köprü çiftleri tespit et
-          const bridges = units.filter((u) => {
-            if (u.members.length !== 2) return false;
-            const k0 = getPersonParentKey(u.members[0]);
-            const k1 = getPersonParentKey(u.members[1]);
-            return Boolean(k0 && k1 && k0 !== k1);
+        function parentUnitOf(person) {
+          const fu = person.fatherId ? unitOf.get(person.fatherId) : null;
+          const mu = person.motherId ? unitOf.get(person.motherId) : null;
+          const pu = fu || mu;
+          return pu && pu.gen === genMap.get(person.id) - 1 ? pu : null;
+        }
+
+        // Çizgilerin çıktığı nokta: iki ebeveyn aynı birimdeyse evlilik noktası, değilse ebeveyn kartının ortası
+        function originOffset(P, child) {
+          const fi = P.members.findIndex((m) => m.id === child.fatherId);
+          const mi = P.members.findIndex((m) => m.id === child.motherId);
+          if (fi >= 0 && mi >= 0) return 0;
+          return memberOffset(P, fi >= 0 ? fi : mi);
+        }
+
+        const childLinks = new Map();
+        allUnits.forEach((c) =>
+          c.members.forEach((m, idx) => {
+            const P = parentUnitOf(m);
+            if (!P) return;
+            if (!childLinks.has(P)) childLinks.set(P, []);
+            if (!childLinks.get(P).some((l) => l.unit === c)) childLinks.get(P).push({ unit: c, idx, person: m });
+          })
+        );
+
+        const gapBetween = (a, b) => (a.parentKey && a.parentKey === b.parentKey ? SIBLING_GAP : FAMILY_GAP);
+
+        // Sağdaki grubun soldakine çarpmaması için gereken en küçük kaydırma (ortak satırı yoksa -Infinity)
+        function separation(leftItems, rightItems) {
+          let d = -Infinity;
+          leftItems.forEach((a) =>
+            rightItems.forEach((b) => {
+              if (a.unit.gen !== b.unit.gen) return;
+              const need = a.x + a.unit.width / 2 + gapBetween(a.unit, b.unit) - (b.x - b.unit.width / 2);
+              if (need > d) d = need;
+            })
+          );
+          return d;
+        }
+
+        const shiftItems = (items, d) => items.forEach((it) => { it.x += d; });
+
+        const visited = new Set();
+
+        function layoutNode(u, excludeParent) {
+          visited.add(u);
+          const self = { unit: u, x: 0 };
+          const items = [self];
+
+          const kids = (childLinks.get(u) || [])
+            .filter((l) => !visited.has(l.unit))
+            .sort((a, b) => compareByBirthDate(a.person, b.person));
+          const kidItems = [];
+          const attach = [];
+          kids.forEach((l) => {
+            if (visited.has(l.unit)) return;
+            const sub = layoutNode(l.unit, u);
+            if (kidItems.length) shiftItems(sub, separation(kidItems, sub));
+            kidItems.push(...sub);
+            attach.push({ item: sub[0], link: l });
           });
 
-          const used = new Set();
-          const chains = [];
+          if (attach.length) {
+            const xs = attach.map((a) => a.item.x + memberOffset(a.link.unit, a.link.idx));
+            const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+            const off = attach.reduce((s, a) => s + originOffset(u, a.link.person), 0) / attach.length;
+            shiftItems(kidItems, off - mid);
+            items.push(...kidItems);
+          }
 
-          // 2) Her köprü çiftin soluna sol-eşin kardeşlerini, sağına sağ-eşin kardeşlerini bağla
-          bridges.forEach((bridge) => {
-            if (used.has(bridge)) return;
-            used.add(bridge);
+          return attachUpBranches(items, excludeParent);
+        }
 
-            const leftKey = getPersonParentKey(bridge.members[0]);
-            const rightKey = getPersonParentKey(bridge.members[1]);
-
-            const leftSibs = units
-              .filter((u) => !used.has(u) && u.parentKeys.length === 1 && u.parentKeys[0] === leftKey)
-              .sort(compareUnitsByBirth);
-            leftSibs.forEach((u) => used.add(u));
-
-            const rightSibs = units
-              .filter((u) => !used.has(u) && u.parentKeys.length === 1 && u.parentKeys[0] === rightKey)
-              .sort(compareUnitsByBirth);
-            rightSibs.forEach((u) => used.add(u));
-
-            chains.push([...leftSibs, bridge, ...rightSibs]);
+        function attachUpBranches(items, excludeParent) {
+          const baseItem = items[0];
+          const X = baseItem.unit;
+          const ups = [];
+          X.members.forEach((m, idx) => {
+            const P = parentUnitOf(m);
+            if (!P || P === excludeParent || visited.has(P) || ups.some((b) => b.P === P)) return;
+            ups.push({ P, idx, person: m });
           });
+          if (!ups.length) return items;
 
-          // 3) Kalan birimleri aynı parentKey altında bütün bloklar halinde grupla
-          const remainingByKey = new Map();
-          const singles = [];
-          units.forEach((u) => {
-            if (used.has(u)) return;
-            if (u.parentKey) {
-              if (!remainingByKey.has(u.parentKey)) remainingByKey.set(u.parentKey, []);
-              remainingByKey.get(u.parentKey).push(u);
-            } else {
-              singles.push(u);
-            }
+          const base = [...items];
+          const branches = ups.map((b) => {
+            const side = X.members.length === 1 ? 'both' : b.idx === 0 ? 'left' : 'right';
+            return upBranch(b.P, baseItem, b.idx, b.person, side, base);
           });
+          if (branches.length === 2) resolveBranchPair(branches[0], branches[1]);
+          branches.forEach((br) => items.push(...br.items));
+          return items;
+        }
 
-          remainingByKey.forEach((group) => {
-            group.sort((a, b) => {
-              const sa = unitScore.get(a);
-              const sb = unitScore.get(b);
-              if (Number.isFinite(sa) && Number.isFinite(sb) && Math.abs(sa - sb) > 0.25) return sa - sb;
-              return compareUnitsByBirth(a, b);
-            });
-            chains.push(group);
-          });
+        function upBranch(A, baseItem, idx, person, side, baseItems) {
+          visited.add(A);
+          const X = baseItem.unit;
+          const sibs = (childLinks.get(A) || [])
+            .filter((l) => l.unit !== X && !visited.has(l.unit))
+            .sort((a, b) => compareByBirthDate(a.person, b.person));
 
-          singles.forEach((u) => chains.push([u]));
+          let leftSibs = [];
+          let rightSibs = [];
+          if (side === 'left') leftSibs = sibs;
+          else if (side === 'right') rightSibs = sibs;
+          else sibs.forEach((l) => (compareByBirthDate(l.person, person) < 0 ? leftSibs : rightSibs).push(l));
 
-          // 4) Zincirleri kendi ortalama hedef X skorlarına göre sırala
-          const chainScore = (chain) => {
-            const vals = chain.map((u) => unitScore.get(u)).filter((v) => Number.isFinite(v));
-            if (vals.length === 0) return Number.POSITIVE_INFINITY;
-            return vals.reduce((s, v) => s + v, 0) / vals.length;
+          const obstacle = [...baseItems];
+          const sibItems = [];
+          const attachRefs = [{ item: baseItem, off: memberOffset(X, idx), origin: originOffset(A, person) }];
+
+          const placeSib = (l, toRight) => {
+            if (visited.has(l.unit)) return;
+            const sub = layoutNode(l.unit, A);
+            if (toRight) shiftItems(sub, separation(obstacle, sub));
+            else shiftItems(sub, -separation(sub, obstacle));
+            obstacle.push(...sub);
+            sibItems.push(...sub);
+            attachRefs.push({ item: sub[0], off: memberOffset(l.unit, l.idx), origin: originOffset(A, l.person) });
           };
+          rightSibs.forEach((l) => placeSib(l, true));
+          [...leftSibs].reverse().forEach((l) => placeSib(l, false));
 
-          chains.sort((a, b) => {
-            const sa = chainScore(a);
-            const sb = chainScore(b);
-            if (Number.isFinite(sa) && Number.isFinite(sb) && Math.abs(sa - sb) > 0.25) return sa - sb;
-            if (Number.isFinite(sa) !== Number.isFinite(sb)) return Number.isFinite(sa) ? -1 : 1;
-            return compareUnitsByBirth(a[0], b[0]);
-          });
+          const xs = attachRefs.map((r) => r.item.x + r.off);
+          const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+          const aOff = attachRefs.reduce((s, r) => s + r.origin, 0) / attachRefs.length;
+          const aItem = { unit: A, x: mid - aOff };
 
-          return chains.flat();
+          const upperBase = [aItem, ...sibItems, ...baseItems];
+          const before = upperBase.length;
+          attachUpBranches(upperBase, null);
+          const upperItems = [aItem, ...upperBase.slice(before)];
+
+          return { items: [...sibItems, ...upperItems], sibItems, upperItems, aItem, aOff, attachRefs };
         }
 
-        function compareUnitsByBirth(a, b) {
-          return compareByBirthDate(a.primary, b.primary);
-        }
-
-        function packRowSymmetrically(units, gapOrFn) {
-          if (!units || units.length === 0) return;
-          const getGap = typeof gapOrFn === 'function' ? gapOrFn : () => gapOrFn;
-          const stack = [];
-
-          units.forEach((u) => {
-            let block = {
-              units: [u],
-              width: u.width,
-              weight: u.weight || 1,
-              idealCenter: u.targetCenter
-            };
-            stack.push(block);
-
-            while (stack.length >= 2) {
-              const prev = stack[stack.length - 2];
-              const curr = stack[stack.length - 1];
-              const g = getGap(prev.units[prev.units.length - 1], curr.units[0]);
-              const prevRight = prev.idealCenter + prev.width / 2;
-              const currLeft = curr.idealCenter - curr.width / 2;
-
-              if (prevRight + g > currLeft) {
-                stack.pop();
-                stack.pop();
-                const mergedW = prev.width + g + curr.width;
-                const ideal1 = prev.idealCenter + (mergedW / 2 - prev.width / 2);
-                const ideal2 = curr.idealCenter - (mergedW / 2 - curr.width / 2);
-                const totalW = prev.weight + curr.weight;
-                const mergedCenter = (prev.weight * ideal1 + curr.weight * ideal2) / totalW;
-
-                stack.push({
-                  units: [...prev.units, ...curr.units],
-                  width: mergedW,
-                  weight: totalW,
-                  idealCenter: mergedCenter
-                });
-              } else {
-                break;
+        // İki ebeveyn kolu (baba tarafı / anne tarafı) çakışırsa dışa doğru açılır.
+        // Her kol kendi içinde bütün olarak kayar (çizgiler kesişmesin diye). Ebeveyn, çocuklarının
+        // yayılımı içinde kalabildiği sürece kardeşler kımıldamaz; yetmezse kardeşler de dışa açılır.
+        function resolveBranchPair(L, R) {
+          for (let iter = 0; iter < 4; iter++) {
+            const d = separation(L.items, R.items);
+            if (!(d > 0.5)) return;
+            const sA = d / 2;
+            [[L, -1], [R, 1]].forEach(([br, dir]) => {
+              if (br.sibItems.length) {
+                const cxs = br.attachRefs.map((r) => r.item.x + r.off);
+                const origin = br.aItem.x + br.aOff;
+                const allowance = dir < 0 ? origin - Math.min(...cxs) : Math.max(...cxs) - origin;
+                const t = Math.max(0, sA - Math.max(0, allowance));
+                if (t > 0) shiftItems(br.sibItems, dir * t);
               }
-            }
-          });
-
-          stack.forEach((b) => {
-            let cursorX = b.idealCenter - b.width / 2;
-            b.units.forEach((u, idx) => {
-              u.centerX = cursorX + u.width / 2;
-              if (idx < b.units.length - 1) {
-                cursorX += u.width + getGap(u, b.units[idx + 1]);
-              }
+              shiftItems(br.upperItems, dir * sA);
             });
-          });
+          }
         }
 
-        const personCenterX = new Map();
+        // Kök birim seçimi: iki ailenin birleştiği çiftlere (ör. Ahmet & Nuran) yukarıdan gelinirse
+        // eşin ailesi yanlış kuşağa sıkışır. Bu yüzden bu tür "aşağı köprü" sayısı en az olan,
+        // eşitlikte odak kişiye en yakın birim kök seçilir. (Odak kişi yine ekranda ortalanır.)
+        const unitParents = (u) => {
+          const ps = [];
+          u.members.forEach((m) => {
+            const P = parentUnitOf(m);
+            if (P && !ps.includes(P)) ps.push(P);
+          });
+          return ps;
+        };
+        const unitNeighbors = (u) => [...unitParents(u), ...(childLinks.get(u) || []).map((l) => l.unit)];
+
+        function countDownBridges(root) {
+          const seen = new Set([root]);
+          const q = [root];
+          let bad = 0;
+          while (q.length) {
+            const u = q.shift();
+            const ups = unitParents(u);
+            (childLinks.get(u) || []).forEach((l) => {
+              const c = l.unit;
+              if (seen.has(c)) return;
+              seen.add(c);
+              q.push(c);
+              if (unitParents(c).some((P) => P !== u && !seen.has(P))) bad++;
+            });
+            ups.forEach((P) => {
+              if (seen.has(P)) return;
+              seen.add(P);
+              q.push(P);
+            });
+          }
+          return bad;
+        }
+
+        const focalUnit = unitOf.get(focal.id) || allUnits[0];
+        const distFromFocal = new Map();
+        if (focalUnit) {
+          distFromFocal.set(focalUnit, 0);
+          const q = [focalUnit];
+          while (q.length) {
+            const u = q.shift();
+            unitNeighbors(u).forEach((v) => {
+              if (distFromFocal.has(v)) return;
+              distFromFocal.set(v, distFromFocal.get(u) + 1);
+              q.push(v);
+            });
+          }
+        }
+
+        let rootUnit = focalUnit;
+        let bestScore = Infinity;
+        allUnits.forEach((u) => {
+          if (!distFromFocal.has(u)) return;
+          const score = countDownBridges(u) * 1000 + distFromFocal.get(u);
+          if (score < bestScore) {
+            bestScore = score;
+            rootUnit = u;
+          }
+        });
+
+        const placedItems = rootUnit ? layoutNode(rootUnit, null) : [];
+        const xOfUnit = new Map(placedItems.map((it) => [it.unit, it.x]));
+
+        // Ağaca bağlanamayan birimler (ör. 2. eşten olan ebeveynler): akrabasının yanına konur
+        let pending = allUnits.filter((u) => !xOfUnit.has(u));
+        for (let guard = 0; pending.length && guard < 20; guard++) {
+          pending.forEach((u) => {
+            let target = null;
+            (childLinks.get(u) || []).forEach((l) => {
+              if (target == null && xOfUnit.has(l.unit)) target = xOfUnit.get(l.unit) + memberOffset(l.unit, l.idx);
+            });
+            u.members.forEach((m) => {
+              const P = parentUnitOf(m);
+              if (target == null && P && xOfUnit.has(P)) target = xOfUnit.get(P);
+            });
+            if (target != null) xOfUnit.set(u, target);
+          });
+          const next = pending.filter((u) => !xOfUnit.has(u));
+          if (next.length === pending.length) break;
+          pending = next;
+        }
+        pending.forEach((u) => xOfUnit.set(u, Number.POSITIVE_INFINITY));
+
+        // Güvenlik taraması: her satırda kartlar arasında en az boşluk kalsın
         const rowUnits = new Map();
-
-        function syncRowPositions(units) {
-          units.forEach((u) => {
-            let x = u.centerX - u.width / 2;
-            u.members.forEach((m, idx) => {
-              personCenterX.set(m.id, x + CARD_W / 2);
-              x += CARD_W + (idx < u.members.length - 1 ? PAIR_GAP : 0);
-            });
-          });
-        }
-
-        function getMemberOffsetInUnit(u, memberIndex) {
-          if (u.members.length === 1) return 0;
-          const half = (CARD_W + PAIR_GAP) / 2;
-          return memberIndex === 0 ? -half : half;
-        }
-
-        function getParentsMidX(person) {
-          const fx = person.fatherId ? personCenterX.get(person.fatherId) : null;
-          const mx = person.motherId ? personCenterX.get(person.motherId) : null;
-          if (fx != null && mx != null) return (fx + mx) / 2;
-          if (fx != null) return fx;
-          if (mx != null) return mx;
-          return null;
-        }
-
-        function computeUnitParentTarget(u) {
-          const targets = [];
-          u.members.forEach((m, idx) => {
-            const pm = getParentsMidX(m);
-            if (pm != null) {
-              targets.push(pm - getMemberOffsetInUnit(u, idx));
-            }
-          });
-          if (targets.length === 0) return null;
-          return targets.reduce((s, v) => s + v, 0) / targets.length;
-        }
-
-        function computeUnitChildTarget(u, childGen) {
-          const memberIds = new Set(u.members.map((m) => m.id));
-          const xs = [];
-          state.people.forEach((c) => {
-            if (
-              genMap.get(c.id) === childGen &&
-              personCenterX.has(c.id) &&
-              (memberIds.has(c.fatherId) || memberIds.has(c.motherId))
-            ) {
-              xs.push(personCenterX.get(c.id));
-            }
-          });
-          if (xs.length === 0) return null;
-          return (Math.min(...xs) + Math.max(...xs)) / 2;
-        }
-
         sortedGens.forEach((gen) => {
-          rowUnits.set(gen, buildUnitsForRow(gen));
-        });
-
-        // 1) Başlangıçta odak kuşağını (gen = 0) kardeş bütünlüğüyle yerleştir
-        if (rowUnits.has(0)) {
-          const ordered0 = orderRowKeepingSiblingClusters(rowUnits.get(0), (u) =>
-            u.members.some((m) => m.id === focal.id) ? CENTER_X : Number.POSITIVE_INFINITY
-          );
-          rowUnits.set(0, ordered0);
-          ordered0.forEach((u) => {
-            u.targetCenter = CENTER_X;
-            u.weight = 1;
-          });
-          packRowSymmetrically(ordered0, getUnitGap);
-          syncRowPositions(ordered0);
-        }
-
-        // 2) Odak kuşağından yukarıya doğru (gen = -1, -2, ...) kardeş bütünlüğünü koruyarak sırala
-        const upGens = sortedGens.filter((g) => g < 0).sort((a, b) => b - a);
-        upGens.forEach((gen) => {
-          const units = rowUnits.get(gen);
-
+          const units = allUnits
+            .filter((u) => u.gen === gen)
+            .sort((a, b) => xOfUnit.get(a) - xOfUnit.get(b));
+          let prev = null;
           units.forEach((u) => {
-            u._childX = computeUnitChildTarget(u, gen + 1);
-          });
-
-          units.forEach((u) => {
-            if (u._childX == null && u.parentKeys.length > 0) {
-              const sib = units.find(
-                (o) =>
-                  o !== u &&
-                  o._childX != null &&
-                  o.parentKeys.some((pk) => u.parentKeys.includes(pk))
-              );
-              if (sib) {
-                const sibMemberIdx = sib.members.findIndex((m) =>
-                  u.parentKeys.includes(getPersonParentKey(m))
-                );
-                const dir = sib.members.length === 2 && sibMemberIdx === 0 ? -1 : 1;
-                u._childX = sib._childX + dir * 0.5;
-              }
+            let x = xOfUnit.get(u);
+            if (prev) {
+              const minX = prev.centerX + prev.width / 2 + gapBetween(prev, u) + u.width / 2;
+              if (!Number.isFinite(x) || x < minX) x = minX;
+            } else if (!Number.isFinite(x)) {
+              x = CENTER_X;
             }
+            u.centerX = x;
+            prev = u;
           });
-
-          const ordered = orderRowKeepingSiblingClusters(units, (u) =>
-            u._childX != null ? u._childX : Number.POSITIVE_INFINITY
-          );
-          rowUnits.set(gen, ordered);
-
-          ordered.forEach((u) => {
-            u.targetCenter = u._childX != null ? u._childX : CENTER_X;
-            u.weight = u._childX != null ? 2 : 1;
-          });
-          packRowSymmetrically(ordered, getUnitGap);
-          syncRowPositions(ordered);
+          rowUnits.set(gen, units);
         });
-
-        // 3) Üst kuşaklar netleştikten sonra gen >= 0 kuşaklarını ebeveyn sırasına göre yeniden diz
-        const downAndFocalGens = sortedGens.filter((g) => g >= 0).sort((a, b) => a - b);
-        downAndFocalGens.forEach((gen) => {
-          const units = rowUnits.get(gen);
-          units.forEach((u) => {
-            u._parentX = computeUnitParentTarget(u);
-          });
-
-          const ordered = orderRowKeepingSiblingClusters(units, (u) =>
-            u._parentX != null ? u._parentX : Number.POSITIVE_INFINITY
-          );
-          rowUnits.set(gen, ordered);
-
-          ordered.forEach((u) => {
-            u.targetCenter = u._parentX != null ? u._parentX : CENTER_X;
-            u.weight = u._parentX != null ? 1.5 : 1;
-          });
-          packRowSymmetrically(ordered, getUnitGap);
-          syncRowPositions(ordered);
-        });
-
-        // 4) Çok aşamalı simetri gevşetme (sıra bozulmadan X koordinatları dengelenir)
-        for (let pass = 0; pass < 8; pass++) {
-          sortedGens.forEach((gen) => {
-            const units = rowUnits.get(gen);
-            units.forEach((u) => {
-              const pTarget = computeUnitParentTarget(u);
-              const cTarget = computeUnitChildTarget(u, gen + 1);
-              if (pTarget != null && cTarget != null) {
-                u.targetCenter = gen < 0 ? pTarget * 0.5 + cTarget * 0.5 : pTarget * 0.55 + cTarget * 0.45;
-                u.weight = 2;
-              } else if (cTarget != null) {
-                u.targetCenter = cTarget;
-                u.weight = gen < 0 ? 3.2 : 1.6;
-              } else if (pTarget != null) {
-                u.targetCenter = pTarget;
-                u.weight = 1.6;
-              } else {
-                u.targetCenter = u.centerX;
-                u.weight = 0.8;
-              }
-            });
-            packRowSymmetrically(units, getUnitGap);
-            syncRowPositions(units);
-          });
-
-          [...sortedGens].reverse().forEach((gen) => {
-            const units = rowUnits.get(gen);
-            units.forEach((u) => {
-              const pTarget = computeUnitParentTarget(u);
-              const cTarget = computeUnitChildTarget(u, gen + 1);
-              if (pTarget != null && cTarget != null) {
-                u.targetCenter = gen < 0 ? pTarget * 0.45 + cTarget * 0.55 : pTarget * 0.5 + cTarget * 0.5;
-                u.weight = 2;
-              } else if (cTarget != null) {
-                u.targetCenter = cTarget;
-                u.weight = gen < 0 ? 3.5 : 1.6;
-              } else if (pTarget != null) {
-                u.targetCenter = pTarget;
-                u.weight = 1.4;
-              } else {
-                u.targetCenter = u.centerX;
-                u.weight = 0.8;
-              }
-            });
-            packRowSymmetrically(units, getUnitGap);
-            syncRowPositions(units);
-          });
-        }
-
-        sortedGens
-          .filter((g) => g >= 0)
-          .forEach((gen) => {
-            const units = rowUnits.get(gen);
-            const blocks = [];
-            units.forEach((u) => {
-              const pTarget = computeUnitParentTarget(u);
-              const last = blocks[blocks.length - 1];
-              if (last && u.parentKey && last.parentKey === u.parentKey) {
-                last.units.push(u);
-              } else {
-                blocks.push({
-                  parentKey: u.parentKey,
-                  targetCenter: pTarget != null ? pTarget : u.centerX,
-                  units: [u]
-                });
-              }
-            });
-
-            const metaUnits = blocks.map((b) => ({
-              _block: b,
-              width:
-                b.units.reduce((acc, u) => acc + u.width, 0) +
-                Math.max(0, b.units.length - 1) * SIBLING_GAP,
-              targetCenter: b.targetCenter,
-              weight: b.units.length
-            }));
-            packRowSymmetrically(metaUnits, INLAW_GAP);
-            metaUnits.forEach((mu) => {
-              let cx = mu.centerX - mu.width / 2;
-              mu._block.units.forEach((u) => {
-                u.centerX = cx + u.width / 2;
-                cx += u.width + SIBLING_GAP;
-              });
-            });
-            syncRowPositions(units);
-          });
 
         sortedGens.forEach((gen) => {
           const y = BASE_Y + gen * ROW_GAP;
