@@ -338,6 +338,43 @@
       z-index: 15;
     }
 
+    /* Dışa aktarım kapsamı modu */
+    #tree-viewport.scope-on { cursor: default; }
+    #tree-viewport.scope-on.scope-rect-mode { cursor: crosshair; }
+    .person-card.scope-selectable { cursor: pointer; }
+    .person-card.scope-selectable:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-card-hover);
+    }
+    .person-card.scope-hidden {
+      opacity: 0.32;
+      filter: grayscale(0.85);
+      border-style: dashed !important;
+      box-shadow: none !important;
+    }
+    .person-card.scope-hidden:hover {
+      opacity: 0.6;
+    }
+    .scope-eyeoff {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--accent);
+      pointer-events: none;
+    }
+    #scope-rect {
+      border: 1.5px dashed var(--accent);
+      background-color: var(--accent-soft);
+      opacity: 0.55;
+    }
+    #scope-rect-toggle.active {
+      background-color: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
     .person-card .gender-bar {
       position: absolute;
       left: 0;
@@ -758,6 +795,34 @@
           <button id="zoom-fit" type="button" class="ctrl-btn px-2.5 sm:px-3 h-8 sm:h-9 text-xs font-medium" title="Tüm Ağacı Ekrana Sığdır">Sığdır</button>
           <button id="zoom-reset" type="button" class="ctrl-btn px-2.5 sm:px-3 h-8 sm:h-9 text-xs font-medium" title="Odak Kişiyi Ortala">Ortala</button>
         </div>
+
+        <!-- Dışa aktarım kapsamı: çerçeveyle seçim dikdörtgeni (world içinde) -->
+        <div id="scope-rect" class="hidden absolute z-10 pointer-events-none"></div>
+
+        <!-- Dışa aktarım kapsamı: üst araç çubuğu -->
+        <div id="scope-toolbar" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[min(96vw,760px)]">
+          <div class="theme-surface border shadow-2xl px-3 py-2.5 sm:px-4 sm:py-3" style="border-radius: var(--radius-card); border-color: var(--accent);">
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <div class="min-w-0">
+                <div class="font-display text-sm sm:text-base font-bold truncate" style="color: var(--text-primary);">Dışa aktarım kapsamı</div>
+                <div class="font-mono-theme text-[10px] sm:text-[11px] truncate" style="color: var(--text-secondary);">
+                  Odak: <span id="scope-focal-name">—</span> · <span id="scope-hidden-count">0</span> kişi gizli
+                </div>
+              </div>
+              <button id="scope-done" type="button" class="primary-btn px-3 sm:px-4 py-2 text-xs shrink-0">Önizle &amp; İndir</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="scope-hide-father" type="button" class="ctrl-btn px-2.5 py-1.5 text-[11px]">Baba tarafını gizle</button>
+              <button id="scope-hide-mother" type="button" class="ctrl-btn px-2.5 py-1.5 text-[11px]">Anne tarafını gizle</button>
+              <button id="scope-rect-toggle" type="button" class="ctrl-btn px-2.5 py-1.5 text-[11px]" title="Sürükleyerek çerçeve içine alıp toplu gizle/göster">⬚ Çerçeveyle seç</button>
+              <button id="scope-clear" type="button" class="ctrl-btn px-2.5 py-1.5 text-[11px]">Tümünü göster</button>
+              <button id="scope-cancel" type="button" class="ctrl-btn px-2.5 py-1.5 text-[11px]" style="color: var(--text-muted);">İptal</button>
+            </div>
+            <div class="font-mono-theme text-[10px] mt-1.5 leading-snug" style="color: var(--text-muted);">
+              Bir kişiye dokun → eşi ve alt soyu gizlenir (kişi kalır). Soluk kişiye dokun → geri getir.
+            </div>
+          </div>
+        </div>
       </main>
 
       <!-- B) HARİTA GÖRÜNÜMÜ -->
@@ -1166,6 +1231,29 @@
         </label>
         <select id="export-focal-select" class="theme-input w-full px-3 py-2 text-xs"></select>
       </div>
+
+      <!-- Kapsam (kişi gizleme) -->
+      <div class="border-t pt-3" style="border-color: var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold" style="color: var(--text-primary);">Soyağacı Kapsamı</div>
+            <div class="font-mono-theme text-[10px] mt-0.5" style="color: var(--text-muted);">
+              <span id="export-hidden-count">0</span> kişi çıktıda gizli
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-scope-reset" class="ctrl-btn px-2.5 py-1.5 text-[11px] hidden">Sıfırla</button>
+            <button type="button" id="btn-edit-scope" class="ctrl-btn px-3 py-2 text-xs font-medium">Kişi Gizle / Düzenle</button>
+          </div>
+        </div>
+        <div id="export-preview-wrap" class="hidden mt-3">
+          <div class="font-mono-theme text-[10px] uppercase mb-1.5" style="color: var(--text-muted);">Önizleme</div>
+          <div class="border overflow-hidden" style="border-color: var(--border-subtle); border-radius: var(--radius-btn); background-color: var(--bg-surface);">
+            <img id="export-preview-img" alt="Çıktı önizlemesi" class="w-full block" style="max-height: 260px; object-fit: contain;" />
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button type="button" id="btn-export-png" class="primary-btn py-2.5 text-xs">PNG Olarak İndir</button>
         <button type="button" id="btn-export-pdf" class="ctrl-btn py-2.5 text-xs font-semibold">PDF Olarak İndir</button>
@@ -1364,11 +1452,17 @@
         formOccupations: [],
         formSources: [],
         pendingLinkChildId: null,
-        quickLinkContext: null
+        quickLinkContext: null,
+        scopeMode: false,
+        scopeRectActive: false
       };
 
       let layoutNodes = [];
       let unlinkedBounds = null;
+      // Dışa aktarım kapsamı: yalnızca PNG/PDF çıktısında gizlenecek kişiler.
+      // Kalıcı showInTree alanına ve buluttaki veriye asla dokunmaz; oturum içinde geçicidir.
+      let exportHiddenIds = new Set();
+      const EMPTY_HIDDEN = new Set();
       let leafletMap = null;
       let leafletTileLayer = null;
       let leafletMarkersLayer = null;
@@ -1485,6 +1579,77 @@
          ---------------------------------------------------------------------- */
       function getPerson(id) {
         return state.people.find((p) => p.id === id) || null;
+      }
+
+      /* ----------------------------------------------------------------------
+         DIŞA AKTARIM KAPSAMI — kişi gizleme grafiği (geçici, yalnız çıktı için)
+         ---------------------------------------------------------------------- */
+      // Bir kişinin "dalı": eş(ler)i + tüm alt soyu (çocuk, torun…) ve onların eşleri.
+      // Kişinin kendisi dahil EDİLMEZ (ör. halaya tıklayınca hala kalır, eşi/çocukları gizlenir).
+      function scopeBranchIds(personId) {
+        const p = getPerson(personId);
+        if (!p) return [];
+        const result = new Set();
+        const addSpouses = (person) => {
+          (person.spouseIds || []).forEach((sid) => {
+            if (sid && sid !== personId) result.add(sid);
+          });
+        };
+        addSpouses(p);
+        // alt soy (BFS): kişinin çocukları, onların çocukları…
+        const queue = [personId];
+        const seen = new Set([personId]);
+        while (queue.length) {
+          const cur = queue.shift();
+          state.people.forEach((c) => {
+            if ((c.fatherId === cur || c.motherId === cur) && !seen.has(c.id)) {
+              seen.add(c.id);
+              result.add(c.id);
+              addSpouses(c);
+              queue.push(c.id);
+            }
+          });
+        }
+        result.delete(personId);
+        return [...result];
+      }
+
+      // Bir "tarafı" gizle: odak kişiden, verilen ebeveyn (anne/baba) bir duvar gibi kesilince
+      // artık ulaşılamayan herkes. Ebeveynin kendisi ve odak kişi görünür kalır.
+      // Böylece "anne tarafını gizle" → anne kalır, annenin anne-babası ve o taraftaki
+      // tüm akrabalar (büyükanne/baba, dayı/teyze aileleri…) gizlenir.
+      function scopeSideHideIds(focalId, parentId) {
+        const focal = getPerson(focalId);
+        const parent = getPerson(parentId);
+        if (!focal || !parent) return [];
+        // Akrabalık kenarları: baba, anne, çocuklar, eşler
+        const neighbors = (id) => {
+          const pr = getPerson(id);
+          if (!pr) return [];
+          const out = [];
+          if (pr.fatherId) out.push(pr.fatherId);
+          if (pr.motherId) out.push(pr.motherId);
+          (pr.spouseIds || []).forEach((s) => s && out.push(s));
+          state.people.forEach((c) => {
+            if (c.fatherId === id || c.motherId === id) out.push(c.id);
+          });
+          return out;
+        };
+        // Odaktan BFS; parentId'ye GİRİLMEZ (duvar).
+        const reach = new Set([focalId]);
+        const queue = [focalId];
+        while (queue.length) {
+          const cur = queue.shift();
+          neighbors(cur).forEach((nid) => {
+            if (nid === parentId || reach.has(nid)) return;
+            reach.add(nid);
+            queue.push(nid);
+          });
+        }
+        // Ulaşılamayan görünür kişiler gizlenir (odak ve ebeveyn hariç).
+        return state.people
+          .filter((p) => p.showInTree !== false && !reach.has(p.id) && p.id !== parentId && p.id !== focalId)
+          .map((p) => p.id);
       }
 
       function escapeHtml(str) {
@@ -1747,14 +1912,18 @@
       /* ----------------------------------------------------------------------
          SOYAĞACI YERLEŞİM MOTORU (Simetrik Dengeleme & Hiyerarşik Dal Ayrımı)
          ---------------------------------------------------------------------- */
-      function computeLayoutForFocal(targetFocalId) {
+      function computeLayoutForFocal(targetFocalId, opts) {
         const nodes = [];
         let unlinkedBox = null;
         if (state.people.length === 0) return { nodes, unlinkedBox };
 
+        // Kapsam dışı bırakılan kişiler yalnızca dışa aktarım (önizleme/PNG/PDF) hesabında elenir.
+        const hiddenSet = opts && opts.excludeHidden ? exportHiddenIds : EMPTY_HIDDEN;
+        const vis = (p) => Boolean(p) && p.showInTree !== false && !hiddenSet.has(p.id);
+
         let focal = getPerson(targetFocalId) || getPerson(state.settings.focalId);
-        if (!focal || focal.showInTree === false) {
-          focal = state.people.find((p) => p.showInTree !== false) || state.people[0];
+        if (!vis(focal)) {
+          focal = state.people.find((p) => vis(p)) || state.people[0];
         }
 
         const genMap = new Map();
@@ -1768,7 +1937,7 @@
 
           [p.fatherId, p.motherId].forEach((pid) => {
             const parent = pid ? getPerson(pid) : null;
-            if (parent && parent.showInTree !== false && !genMap.has(pid)) {
+            if (vis(parent) && !genMap.has(pid)) {
               genMap.set(pid, gen - 1);
               queue.push({ id: pid, gen: gen - 1 });
             }
@@ -1776,14 +1945,14 @@
 
           const children = state.people.filter((c) => c.fatherId === id || c.motherId === id);
           children.forEach((c) => {
-            if (c.showInTree !== false && !genMap.has(c.id)) {
+            if (vis(c) && !genMap.has(c.id)) {
               genMap.set(c.id, gen + 1);
               queue.push({ id: c.id, gen: gen + 1 });
             }
             const otherId = c.fatherId === id ? c.motherId : c.fatherId;
             const other = otherId ? getPerson(otherId) : null;
             const isPrimaryOrOnly = !p.spouseIds?.length || p.spouseIds[0] === otherId;
-            if (other && isPrimaryOrOnly && other.showInTree !== false && !genMap.has(otherId)) {
+            if (vis(other) && isPrimaryOrOnly && !genMap.has(otherId)) {
               genMap.set(otherId, gen);
               queue.push({ id: otherId, gen });
             }
@@ -1791,7 +1960,7 @@
 
           if (Array.isArray(p.spouseIds) && p.spouseIds.length > 0) {
             const firstSpouse = getPerson(p.spouseIds[0]);
-            if (firstSpouse && firstSpouse.showInTree !== false && !genMap.has(firstSpouse.id)) {
+            if (vis(firstSpouse) && !genMap.has(firstSpouse.id)) {
               genMap.set(firstSpouse.id, gen);
               queue.push({ id: firstSpouse.id, gen });
             }
@@ -1933,6 +2102,25 @@
           return d;
         }
 
+        // İki ata kolunu (baba tarafı / anne tarafı) bütün blok olarak ele alır: sağdaki kol,
+        // soldaki kolun en sağ kenarının tamamen sağında kalmalı — kuşak farkı gözetmeksizin.
+        // Böylece sığ bir kolun (ör. atası olmayan bir büyükbaba) boş sütununun üstüne,
+        // komşu derin kolun üst-kuşak kartları taşmaz.
+        function blockSeparation(leftItems, rightItems) {
+          let lr = -Infinity;
+          let rl = Infinity;
+          leftItems.forEach((a) => {
+            const e = a.x + a.unit.width / 2;
+            if (e > lr) lr = e;
+          });
+          rightItems.forEach((b) => {
+            const e = b.x - b.unit.width / 2;
+            if (e < rl) rl = e;
+          });
+          if (lr === -Infinity || rl === Infinity) return -Infinity;
+          return lr + FAMILY_GAP - rl;
+        }
+
         const shiftItems = (items, d) => items.forEach((it) => { it.x += d; });
 
         const visited = new Set();
@@ -2034,7 +2222,7 @@
         // yayılımı içinde kalabildiği sürece kardeşler kımıldamaz; yetmezse kardeşler de dışa açılır.
         function resolveBranchPair(L, R) {
           for (let iter = 0; iter < 4; iter++) {
-            const d = separation(L.items, R.items);
+            const d = blockSeparation(L.items, R.items);
             if (!(d > 0.5)) return;
             const sA = d / 2;
             [[L, -1], [R, 1]].forEach(([br, dir]) => {
@@ -2176,7 +2364,7 @@
         });
 
         const unlinked = state.people
-          .filter((p) => p.showInTree !== false && !genMap.has(p.id))
+          .filter((p) => vis(p) && !genMap.has(p.id))
           .sort(compareByBirthDate);
 
         if (unlinked.length > 0) {
@@ -2561,9 +2749,11 @@
           const p = node.person;
           const card = document.createElement('div');
           const isOnPath = !isFocalSelected && pathPersonIds.has(p.id) && state.selectedId !== p.id && !node.isFocal;
+          const scopeHidden = state.scopeMode && exportHiddenIds.has(p.id);
           card.className = `person-card p-3 flex items-center gap-3 ${node.isFocal ? 'focal' : ''} ${
             state.selectedId === p.id ? 'selected' : ''
-          } ${isOnPath ? 'on-path' : ''}`;
+          } ${isOnPath ? 'on-path' : ''} ${state.scopeMode ? 'scope-selectable' : ''} ${scopeHidden ? 'scope-hidden' : ''}`;
+          card.dataset.pid = p.id;
           card.style.left = `${node.x}px`;
           card.style.top = `${node.y}px`;
 
@@ -2642,11 +2832,19 @@
             </div>
           `;
 
+          if (state.scopeMode && scopeHidden) {
+            const badge = document.createElement('span');
+            badge.className = 'scope-eyeoff';
+            badge.textContent = '🚫';
+            card.appendChild(badge);
+          }
+
           const graveBtn = card.querySelector('[data-grave-map]');
           if (graveBtn) {
             graveBtn.addEventListener('click', (e) => {
               e.stopPropagation();
               if (state.hasDragged) return;
+              if (state.scopeMode) { scopeToggleFromCard(p.id); return; }
               focusMapOnPersonGrave(p.id);
             });
           }
@@ -2654,6 +2852,7 @@
           card.addEventListener('click', (e) => {
             e.stopPropagation();
             if (state.hasDragged) return;
+            if (state.scopeMode) { scopeToggleFromCard(p.id); return; }
             openDrawer(p.id);
           });
 
@@ -3388,7 +3587,7 @@
          SOYAĞACINI PNG / PDF OLARAK DIŞA AKTARMA
          ---------------------------------------------------------------------- */
       function buildExportCanvas(focalId) {
-        const { nodes } = computeLayoutForFocal(focalId);
+        const { nodes } = computeLayoutForFocal(focalId, { excludeHidden: true });
         if (!nodes.length) return null;
 
         const pal = THEME_META[state.theme].exportColors;
@@ -3557,6 +3756,186 @@
         ctx.textAlign = 'left';
 
         return canvas;
+      }
+
+      /* ----------------------------------------------------------------------
+         DIŞA AKTARIM KAPSAMI — denetleyici (gizleme modu, önizleme)
+         ---------------------------------------------------------------------- */
+      function scopeCurrentFocalId() {
+        const sel = document.getElementById('export-focal-select');
+        return (sel && sel.value) || state.settings.focalId;
+      }
+
+      function updateExportScopeUI() {
+        const n = exportHiddenIds.size;
+        const cntEl = document.getElementById('export-hidden-count');
+        if (cntEl) cntEl.textContent = n;
+        const resetBtn = document.getElementById('btn-scope-reset');
+        if (resetBtn) resetBtn.classList.toggle('hidden', n === 0);
+      }
+
+      function refreshExportPreview() {
+        const wrap = document.getElementById('export-preview-wrap');
+        const img = document.getElementById('export-preview-img');
+        if (!wrap || !img) return;
+        const canvas = buildExportCanvas(scopeCurrentFocalId());
+        if (!canvas) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        img.src = canvas.toDataURL('image/jpeg', 0.75);
+        wrap.classList.remove('hidden');
+      }
+
+      function scopeUpdateToolbar() {
+        const focal = getPerson(scopeCurrentFocalId());
+        const nameEl = document.getElementById('scope-focal-name');
+        if (nameEl) nameEl.textContent = focal ? focal.fullName : '—';
+        const cntEl = document.getElementById('scope-hidden-count');
+        if (cntEl) cntEl.textContent = exportHiddenIds.size;
+      }
+
+      function enterScopeMode() {
+        const focalId = scopeCurrentFocalId();
+        if (!focalId) {
+          showToast('Önce bir odak kişi seçin.');
+          return;
+        }
+        state.settings.focalId = focalId;
+        state.scopeMode = true;
+        state.scopeRectActive = false;
+        state.selectedId = null;
+        document.getElementById('export-modal').classList.add('hidden');
+        const vp = document.getElementById('tree-viewport');
+        vp.classList.add('scope-on');
+        vp.classList.remove('scope-rect-mode');
+        document.getElementById('scope-rect-toggle').classList.remove('active');
+        document.getElementById('scope-toolbar').classList.remove('hidden');
+        if (state.activeView !== 'tree') switchView('tree');
+        renderTree();
+        scopeUpdateToolbar();
+      }
+
+      function exitScopeMode() {
+        state.scopeMode = false;
+        state.scopeRectActive = false;
+        const vp = document.getElementById('tree-viewport');
+        vp.classList.remove('scope-on', 'scope-rect-mode');
+        document.getElementById('scope-toolbar').classList.add('hidden');
+        document.getElementById('scope-rect').classList.add('hidden');
+        renderTree();
+      }
+
+      function scopeToggleFromCard(pid) {
+        const focalId = scopeCurrentFocalId();
+        if (pid === focalId) {
+          showToast('Odak kişi gizlenemez.');
+          return;
+        }
+        if (exportHiddenIds.has(pid)) {
+          // Soluk (gizli) kişiye dokununca yalnızca onu geri getir.
+          exportHiddenIds.delete(pid);
+        } else {
+          const branch = scopeBranchIds(pid).filter((id) => id !== focalId);
+          if (branch.length === 0) {
+            // Yaprak kişi: kendisini gizle.
+            exportHiddenIds.add(pid);
+          } else {
+            const allHidden = branch.every((id) => exportHiddenIds.has(id));
+            if (allHidden) {
+              branch.forEach((id) => exportHiddenIds.delete(id));
+            } else {
+              branch.forEach((id) => exportHiddenIds.add(id));
+            }
+          }
+        }
+        renderTree();
+        scopeUpdateToolbar();
+      }
+
+      function scopeHideSide(which) {
+        const focal = getPerson(scopeCurrentFocalId());
+        if (!focal) return;
+        const parentId = which === 'father' ? focal.fatherId : focal.motherId;
+        if (!parentId || !getPerson(parentId)) {
+          showToast(which === 'father' ? 'Odak kişinin babası kayıtlı değil.' : 'Odak kişinin annesi kayıtlı değil.');
+          return;
+        }
+        const ids = scopeSideHideIds(focal.id, parentId);
+        if (ids.length === 0) {
+          showToast('Bu tarafta gizlenecek kişi yok.');
+          return;
+        }
+        ids.forEach((id) => exportHiddenIds.add(id));
+        renderTree();
+        scopeUpdateToolbar();
+      }
+
+      function scopeClearAll() {
+        if (exportHiddenIds.size === 0) return;
+        exportHiddenIds = new Set();
+        renderTree();
+        scopeUpdateToolbar();
+        updateExportScopeUI();
+      }
+
+      // Çerçeveyle (dikdörtgen) toplu seçim
+      let scopeRectStart = null;
+      function scopeRectBegin(clientX, clientY) {
+        scopeRectStart = { x: clientX, y: clientY };
+        const rect = document.getElementById('scope-rect');
+        rect.classList.remove('hidden');
+        const vp = document.getElementById('tree-viewport').getBoundingClientRect();
+        rect.style.left = `${clientX - vp.left}px`;
+        rect.style.top = `${clientY - vp.top}px`;
+        rect.style.width = '0px';
+        rect.style.height = '0px';
+      }
+      function scopeRectMove(clientX, clientY) {
+        if (!scopeRectStart) return;
+        const vp = document.getElementById('tree-viewport').getBoundingClientRect();
+        const x1 = Math.min(scopeRectStart.x, clientX) - vp.left;
+        const y1 = Math.min(scopeRectStart.y, clientY) - vp.top;
+        const w = Math.abs(clientX - scopeRectStart.x);
+        const h = Math.abs(clientY - scopeRectStart.y);
+        const rect = document.getElementById('scope-rect');
+        rect.style.left = `${x1}px`;
+        rect.style.top = `${y1}px`;
+        rect.style.width = `${w}px`;
+        rect.style.height = `${h}px`;
+      }
+      function scopeRectEnd(clientX, clientY) {
+        const rect = document.getElementById('scope-rect');
+        rect.classList.add('hidden');
+        if (!scopeRectStart) return;
+        const sx = scopeRectStart.x;
+        const sy = scopeRectStart.y;
+        scopeRectStart = null;
+        if (Math.abs(clientX - sx) < 6 && Math.abs(clientY - sy) < 6) return; // tık, sürükleme değil
+        const rx1 = Math.min(sx, clientX);
+        const ry1 = Math.min(sy, clientY);
+        const rx2 = Math.max(sx, clientX);
+        const ry2 = Math.max(sy, clientY);
+        const focalId = scopeCurrentFocalId();
+        const toToggle = [];
+        document.querySelectorAll('#tree-nodes .person-card').forEach((cardEl) => {
+          const b = cardEl.getBoundingClientRect();
+          const cx = b.left + b.width / 2;
+          const cy = b.top + b.height / 2;
+          if (cx >= rx1 && cx <= rx2 && cy >= ry1 && cy <= ry2) {
+            const pid = cardEl.dataset.pid;
+            if (pid && pid !== focalId) toToggle.push(pid);
+          }
+        });
+        if (toToggle.length === 0) return;
+        // Çerçeve içinde görünür kişi varsa hepsini gizle; hepsi gizliyse hepsini göster.
+        const anyVisible = toToggle.some((id) => !exportHiddenIds.has(id));
+        toToggle.forEach((id) => {
+          if (anyVisible) exportHiddenIds.add(id);
+          else exportHiddenIds.delete(id);
+        });
+        renderTree();
+        scopeUpdateToolbar();
       }
 
       function exportTreeAsPNG(focalId) {
@@ -4211,10 +4590,43 @@
                       `<option value="${p.id}" ${p.id === state.settings.focalId ? 'selected' : ''}>${escapeHtml(formatPersonIdentity(p))}</option>`
                   )
                   .join('');
+          updateExportScopeUI();
+          document.getElementById('export-preview-wrap').classList.add('hidden');
+          if (exportHiddenIds.size > 0) refreshExportPreview();
           document.getElementById('export-modal').classList.remove('hidden');
         });
         document.getElementById('btn-close-export').addEventListener('click', () => {
           document.getElementById('export-modal').classList.add('hidden');
+        });
+        // Odak kişi değişince önizlemeyi tazele
+        document.getElementById('export-focal-select').addEventListener('change', () => {
+          if (!document.getElementById('export-preview-wrap').classList.contains('hidden')) {
+            refreshExportPreview();
+          }
+        });
+        // Kapsam (kişi gizleme) düzenleyiciyi aç
+        document.getElementById('btn-edit-scope').addEventListener('click', enterScopeMode);
+        document.getElementById('btn-scope-reset').addEventListener('click', () => {
+          scopeClearAll();
+          if (!document.getElementById('export-preview-wrap').classList.contains('hidden')) refreshExportPreview();
+        });
+        // Kapsam araç çubuğu
+        document.getElementById('scope-hide-father').addEventListener('click', () => scopeHideSide('father'));
+        document.getElementById('scope-hide-mother').addEventListener('click', () => scopeHideSide('mother'));
+        document.getElementById('scope-clear').addEventListener('click', scopeClearAll);
+        document.getElementById('scope-rect-toggle').addEventListener('click', () => {
+          state.scopeRectActive = !state.scopeRectActive;
+          document.getElementById('scope-rect-toggle').classList.toggle('active', state.scopeRectActive);
+          document.getElementById('tree-viewport').classList.toggle('scope-rect-mode', state.scopeRectActive);
+        });
+        document.getElementById('scope-cancel').addEventListener('click', exitScopeMode);
+        document.getElementById('scope-done').addEventListener('click', () => {
+          exitScopeMode();
+          updateExportScopeUI();
+          const sel = document.getElementById('export-focal-select');
+          if (sel) sel.value = state.settings.focalId;
+          document.getElementById('export-modal').classList.remove('hidden');
+          refreshExportPreview();
         });
         document.getElementById('btn-export-png').addEventListener('click', () => {
           exportTreeAsPNG(document.getElementById('export-focal-select').value);
@@ -4539,6 +4951,11 @@
         const vp = document.getElementById('tree-viewport');
         vp.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
+          if (state.scopeMode && state.scopeRectActive && !e.target.closest('.person-card')) {
+            state.scopeDraggingRect = true;
+            scopeRectBegin(e.clientX, e.clientY);
+            return;
+          }
           state.isDragging = true;
           state.hasDragged = false;
           state.dragStartX = e.clientX;
@@ -4547,6 +4964,10 @@
           state.dragOriginTy = state.ty;
         });
         window.addEventListener('mousemove', (e) => {
+          if (state.scopeDraggingRect) {
+            scopeRectMove(e.clientX, e.clientY);
+            return;
+          }
           if (!state.isDragging) return;
           const dx = e.clientX - state.dragStartX;
           const dy = e.clientY - state.dragStartY;
@@ -4555,7 +4976,12 @@
           state.ty = state.dragOriginTy + dy;
           applyTransform(false);
         });
-        window.addEventListener('mouseup', () => {
+        window.addEventListener('mouseup', (e) => {
+          if (state.scopeDraggingRect) {
+            state.scopeDraggingRect = false;
+            scopeRectEnd(e.clientX, e.clientY);
+            return;
+          }
           state.isDragging = false;
           setTimeout(() => (state.hasDragged = false), 50);
         });
@@ -4596,7 +5022,13 @@
             } else if (e.touches.length === 1) {
               state.isPinching = false;
               state.hasDragged = false;
-              startPan(e.touches[0]);
+              const t = e.touches[0];
+              if (state.scopeMode && state.scopeRectActive && !t.target.closest('.person-card')) {
+                state.scopeDraggingRect = true;
+                scopeRectBegin(t.clientX, t.clientY);
+                return;
+              }
+              startPan(t);
             }
           },
           { passive: true }
@@ -4618,6 +5050,11 @@
               state.pinchMidY = m.y;
               return;
             }
+            if (state.scopeDraggingRect && e.touches.length === 1) {
+              e.preventDefault();
+              scopeRectMove(e.touches[0].clientX, e.touches[0].clientY);
+              return;
+            }
             if (state.isDragging && e.touches.length === 1) {
               const dx = e.touches[0].clientX - state.dragStartX;
               const dy = e.touches[0].clientY - state.dragStartY;
@@ -4630,6 +5067,12 @@
           { passive: false }
         );
         vp.addEventListener('touchend', (e) => {
+          if (state.scopeDraggingRect) {
+            const t = (e.changedTouches && e.changedTouches[0]) || null;
+            state.scopeDraggingRect = false;
+            if (t) scopeRectEnd(t.clientX, t.clientY);
+            return;
+          }
           if (e.touches.length === 0) {
             state.isDragging = false;
             state.isPinching = false;
@@ -4652,6 +5095,10 @@
 
         window.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape') return;
+          if (state.scopeMode) {
+            exitScopeMode();
+            return;
+          }
           for (const mid of ['confirm-modal', 'coord-picker-modal', 'export-modal', 'json-modal', 'person-modal', 'admin-modal']) {
             const el = document.getElementById(mid);
             if (el && !el.classList.contains('hidden')) {
