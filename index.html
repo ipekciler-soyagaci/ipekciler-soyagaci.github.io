@@ -571,78 +571,27 @@
           İpekçi Ailesi
         </h1>
         <p id="auth-family-subtitle" class="text-xs sm:text-sm mt-1.5 leading-relaxed" style="color: var(--text-secondary);">
-          Dijital Soyağacı Arşivi. Devam etmek için ortak aile şifresini girin.
+          Dijital Soyağacı Arşivi. Yönetici erişimi için Google ile giriş yapın.
         </p>
       </div>
 
-      <!-- Ortak Aile Şifresi (Sunucu Korumalı Giriş) -->
-      <form id="form-family-pass" class="space-y-4">
-        <div>
-          <label class="block font-mono-theme text-[10px] uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
-            Ortak Aile Şifresi
-          </label>
-          <input
-            id="input-family-pass"
-            type="password"
-            placeholder="Aile şifresini girin..."
-            class="theme-input w-full px-3.5 py-2.5 text-sm"
-            autocomplete="current-password"
-            required
-          />
-        </div>
-        <button type="submit" id="btn-family-submit" class="primary-btn w-full py-2.5 text-sm">Arşive Gir</button>
-      </form>
+      <!-- Yönetici Girişi: yalnızca Google -->
+      <button
+        id="btn-google-login"
+        type="button"
+        class="primary-btn w-full py-2.5 text-sm flex items-center justify-center gap-2.5"
+      >
+        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+          <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+          <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+          <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+        </svg>
+        Google ile Giriş (Yönetici)
+      </button>
 
       <!-- Hata Mesajı -->
       <p id="auth-error" class="text-xs mt-3 text-center hidden" style="color: #DC2626;"></p>
-
-      <!-- Alt: Yönetici Girişi -->
-      <div class="mt-6 pt-5 border-t" style="border-color: var(--border-subtle);">
-        <button
-          id="btn-google-login"
-          type="button"
-          class="primary-btn w-full py-2.5 text-sm flex items-center justify-center gap-2.5"
-        >
-          <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
-            <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
-            <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
-            <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
-          </svg>
-          Google ile Giriş (Yönetici)
-        </button>
-
-        <button
-          id="btn-toggle-admin-login"
-          type="button"
-          class="w-full text-center font-mono-theme text-[11px] cursor-pointer hover:underline mt-3"
-          style="color: var(--text-muted);"
-        >
-          E-posta / şifre ile giriş
-        </button>
-
-        <form id="form-admin-login" class="mt-3 space-y-2.5 hidden">
-          <input
-            id="input-admin-email"
-            type="email"
-            placeholder="Yönetici e-posta adresi"
-            class="theme-input w-full px-3 py-2 text-xs"
-            autocomplete="username"
-            required
-          />
-          <div class="flex gap-2">
-            <input
-              id="input-admin-pass"
-              type="password"
-              placeholder="Yönetici şifresi"
-              class="theme-input flex-1 px-3 py-2 text-xs"
-              autocomplete="current-password"
-              required
-            />
-            <button type="submit" id="btn-admin-submit" class="primary-btn px-4 py-2 text-xs">Giriş</button>
-          </div>
-        </form>
-      </div>
     </div>
 
     <!-- Giriş Ekranı Alt İmza -->
@@ -1370,7 +1319,6 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
       getAuth,
-      signInWithEmailAndPassword,
       GoogleAuthProvider,
       signInWithPopup,
       signOut,
@@ -1981,7 +1929,7 @@
         const sub = state.settings.familySubtitle || 'Dijital Soyağacı Arşivi';
         document.title = `${title} — Soyağacı`;
         document.getElementById('auth-family-title').textContent = title;
-        document.getElementById('auth-family-subtitle').textContent = `${sub}. Devam etmek için ortak aile şifresini girin.`;
+        document.getElementById('auth-family-subtitle').textContent = `${sub}. Yönetici erişimi için Google ile giriş yapın.`;
         document.getElementById('header-family-title').textContent = title;
         document.getElementById('header-family-subtitle').textContent = sub;
       }
@@ -2054,8 +2002,6 @@
         closeDrawer();
         document.getElementById('app-shell').classList.add('hidden');
         document.getElementById('auth-overlay').classList.remove('hidden');
-        document.getElementById('input-family-pass').value = '';
-        document.getElementById('input-admin-pass').value = '';
       }
 
       /* ----------------------------------------------------------------------
@@ -4129,6 +4075,15 @@
         scopeUpdateToolbar();
       }
 
+      // Dışa aktarma dosya adı: aile başlığı + tarih-saat (ör. ipekci-ailesi_2026-12-04_14-30)
+      function exportBaseName() {
+        const base = normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci';
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
+        return `${base}_${stamp}`;
+      }
+
       function exportTreeAsPNG(focalId) {
         const canvas = buildExportCanvas(focalId);
         if (!canvas) {
@@ -4137,7 +4092,7 @@
         }
         const a = document.createElement('a');
         a.href = canvas.toDataURL('image/png');
-        a.download = `${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.png`;
+        a.download = `${exportBaseName()}.png`;
         a.click();
         document.getElementById('export-modal').classList.add('hidden');
         showToast('Soyağacı PNG olarak indirildi.');
@@ -4163,7 +4118,7 @@
           format: [canvas.width / 2, canvas.height / 2]
         });
         pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width / 2, canvas.height / 2);
-        pdf.save(`${normalizeTR(state.settings.familyTitle).replace(/\s+/g, '-') || 'soyagaci'}.pdf`);
+        pdf.save(`${exportBaseName()}.pdf`);
         document.getElementById('export-modal').classList.add('hidden');
         showToast('Soyağacı PDF olarak indirildi.');
       }
@@ -4725,24 +4680,6 @@
           document.getElementById('btn-show-spec').classList.add('hidden');
         });
 
-        document.getElementById('form-family-pass').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          clearAuthError();
-          const pass = document.getElementById('input-family-pass').value;
-          const btn = document.getElementById('btn-family-submit');
-          btn.disabled = true;
-          btn.textContent = 'Kontrol ediliyor...';
-          try {
-            await signInWithEmailAndPassword(auth, FAMILY_EMAIL, pass);
-            enterApp('family');
-          } catch (err) {
-            showAuthError('Aile şifresi hatalı. Lütfen tekrar deneyin.');
-          } finally {
-            btn.disabled = false;
-            btn.textContent = 'Arşive Gir';
-          }
-        });
-
         document.getElementById('btn-google-login').addEventListener('click', async () => {
           clearAuthError();
           const btn = document.getElementById('btn-google-login');
@@ -4765,29 +4702,6 @@
             }
           } finally {
             btn.disabled = false;
-          }
-        });
-
-        document.getElementById('btn-toggle-admin-login').addEventListener('click', () => {
-          document.getElementById('form-admin-login').classList.toggle('hidden');
-          document.getElementById('input-admin-email').focus();
-        });
-        document.getElementById('form-admin-login').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          clearAuthError();
-          const email = document.getElementById('input-admin-email').value.trim();
-          const pass = document.getElementById('input-admin-pass').value;
-          const btn = document.getElementById('btn-admin-submit');
-          btn.disabled = true;
-          btn.textContent = '...';
-          try {
-            await signInWithEmailAndPassword(auth, email, pass);
-            enterApp('admin');
-          } catch (err) {
-            showAuthError('Yönetici e-posta veya şifresi hatalı.');
-          } finally {
-            btn.disabled = false;
-            btn.textContent = 'Giriş';
           }
         });
 
