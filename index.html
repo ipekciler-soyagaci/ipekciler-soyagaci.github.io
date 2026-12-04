@@ -375,6 +375,24 @@
       border-color: var(--accent);
     }
 
+    .view-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-btn);
+      transition: all 0.18s ease;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      white-space: nowrap;
+    }
+    .view-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .view-btn.active {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
     .person-card .gender-bar {
       position: absolute;
       left: 0;
@@ -578,15 +596,29 @@
       <!-- Hata Mesajı -->
       <p id="auth-error" class="text-xs mt-3 text-center hidden" style="color: #DC2626;"></p>
 
-      <!-- Alt: Yönetici Girişi (Firebase Email/Password) -->
+      <!-- Alt: Yönetici Girişi -->
       <div class="mt-6 pt-5 border-t" style="border-color: var(--border-subtle);">
+        <button
+          id="btn-google-login"
+          type="button"
+          class="primary-btn w-full py-2.5 text-sm flex items-center justify-center gap-2.5"
+        >
+          <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+            <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+            <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+            <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+          </svg>
+          Google ile Giriş (Yönetici)
+        </button>
+
         <button
           id="btn-toggle-admin-login"
           type="button"
-          class="w-full text-center font-mono-theme text-[11px] cursor-pointer hover:underline"
+          class="w-full text-center font-mono-theme text-[11px] cursor-pointer hover:underline mt-3"
           style="color: var(--text-muted);"
         >
-          Yönetici (Admin) Girişi
+          E-posta / şifre ile giriş
         </button>
 
         <form id="form-admin-login" class="mt-3 space-y-2.5 hidden">
@@ -784,6 +816,12 @@
           <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--accent);"></span>
           <span id="btn-show-spec-label">☀ Tuğrul (Açık)</span>
         </button>
+
+        <!-- Sol Alt: Soyağacı Görünümü (4 büyükebeveyn kan hattı) -->
+        <div id="view-switcher" class="hidden fixed bottom-20 left-3 sm:left-4 z-20 flex flex-col items-start gap-1.5">
+          <span class="font-mono-theme text-[10px] uppercase tracking-widest px-1 mb-0.5" style="color: var(--text-muted);">Soyağacı görünümü</span>
+          <div id="view-switcher-btns" class="flex flex-col items-start gap-1.5"></div>
+        </div>
 
         <!-- Sağ Alt: Zoom & Ortala Kontrolleri -->
         <div class="fixed bottom-8 right-3 sm:right-4 z-20 flex items-center gap-1 sm:gap-1.5">
@@ -1333,6 +1371,8 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
       signOut,
       onAuthStateChanged
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -1361,6 +1401,7 @@
       };
 
       const FAMILY_EMAIL = 'soyagaci@ipekci.com';
+      const ADMIN_EMAIL = 'mehmetfatihipekci@gmail.com';
       const CARD_W = 274;
       const CARD_H = 152;
 
@@ -1454,7 +1495,8 @@
         pendingLinkChildId: null,
         quickLinkContext: null,
         scopeMode: false,
-        scopeRectActive: false
+        scopeRectActive: false,
+        treeViewGP: null
       };
 
       let layoutNodes = [];
@@ -1540,7 +1582,14 @@
         if (!auth) return;
         onAuthStateChanged(auth, (user) => {
           if (user) {
-            const role = (user.email || '').toLowerCase() === FAMILY_EMAIL ? 'family' : 'admin';
+            const email = (user.email || '').toLowerCase();
+            if (email !== FAMILY_EMAIL && email !== ADMIN_EMAIL) {
+              // Yetkisiz hesap (ör. yanlış Google hesabı): oturumu hemen kapat
+              showAuthError('Bu hesabın arşive erişim yetkisi yok.');
+              signOut(auth).catch(() => {});
+              return;
+            }
+            const role = email === FAMILY_EMAIL ? 'family' : 'admin';
             startCloudListeners();
             if (state.authRole !== role) {
               enterApp(role, true);
@@ -1650,6 +1699,106 @@
         return state.people
           .filter((p) => p.showInTree !== false && !reach.has(p.id) && p.id !== parentId && p.id !== focalId)
           .map((p) => p.id);
+      }
+
+      /* ----------------------------------------------------------------------
+         SOYAĞACI GÖRÜNÜMLERİ — 4 büyükebeveyn (kan hattı) görünümü
+         Her görünüm odak kişinin bir büyükebeveyninin hattını öne çıkarır:
+         seçilen büyükebeveyn + tüm atası ve torunları kalır; eşinin ataları
+         gizlenir; karşı taraftaki ebeveyn kalır ama onun ataları ve kardeşleri
+         (aileleriyle) gizlenir. Kalıcı veriye asla dokunmaz; yalnız görüntü/çıktı.
+         ---------------------------------------------------------------------- */
+      // Bir kişinin tüm ataları (anne-baba zinciri yukarı). Kişinin kendisi HARİÇ.
+      function ancestorsOf(id) {
+        const out = new Set();
+        if (!id) return out;
+        const q = [id];
+        while (q.length) {
+          const cur = q.shift();
+          const pr = getPerson(cur);
+          if (!pr) continue;
+          [pr.fatherId, pr.motherId].forEach((pid) => {
+            if (pid && !out.has(pid) && getPerson(pid)) {
+              out.add(pid);
+              q.push(pid);
+            }
+          });
+        }
+        return out;
+      }
+
+      // Bir kişinin kardeşleri (en az bir ortak ebeveyn). Kişinin kendisi HARİÇ.
+      function siblingsOf(id) {
+        const p = getPerson(id);
+        if (!p) return [];
+        const f = p.fatherId;
+        const m = p.motherId;
+        if (!f && !m) return [];
+        return state.people
+          .filter((c) => c.id !== id && ((f && c.fatherId === f) || (m && c.motherId === m)))
+          .map((c) => c.id);
+      }
+
+      // Odak kişinin dört büyükebeveyni (varsa), buton sırasıyla:
+      // baba-baba, baba-anne, anne-baba, anne-anne.
+      function getFocalGrandparents() {
+        const focal = getPerson(state.settings.focalId);
+        if (!focal) return [];
+        const out = [];
+        const addFrom = (parent) => {
+          if (!parent) return;
+          [parent.fatherId, parent.motherId].forEach((gpId) => {
+            const gp = gpId ? getPerson(gpId) : null;
+            if (gp && gp.showInTree !== false && !out.some((o) => o.id === gp.id)) {
+              out.push({ id: gp.id, name: gp.fullName || 'İsimsiz', parentId: parent.id });
+            }
+          });
+        };
+        addFrom(getPerson(focal.fatherId));
+        addFrom(getPerson(focal.motherId));
+        return out;
+      }
+
+      // Seçilen büyükebeveyn görünümünde gizlenecek kişi kümesi.
+      function viewHiddenForGP(gpId) {
+        const hidden = new Set();
+        const focal = getPerson(state.settings.focalId);
+        const gp = getPerson(gpId);
+        if (!focal || !gp) return hidden;
+        const father = getPerson(focal.fatherId);
+        const mother = getPerson(focal.motherId);
+        // gp hangi ebeveynin (P) atası? Karşı ebeveyn = P2.
+        let P = null;
+        let P2 = null;
+        if (father && (father.fatherId === gpId || father.motherId === gpId)) {
+          P = father;
+          P2 = mother;
+        } else if (mother && (mother.fatherId === gpId || mother.motherId === gpId)) {
+          P = mother;
+          P2 = father;
+        } else {
+          return hidden;
+        }
+        // Eş büyükebeveyn S = P'nin diğer ebeveyni → ataları gizlenir (S kalır).
+        const sId = P.fatherId === gpId ? P.motherId : P.fatherId;
+        ancestorsOf(sId).forEach((id) => hidden.add(id));
+        // Karşı ebeveyn P2: ataları + kardeşleri (aileleriyle) gizlenir (P2 kalır).
+        if (P2) {
+          ancestorsOf(P2.id).forEach((id) => hidden.add(id));
+          siblingsOf(P2.id).forEach((sibId) => {
+            hidden.add(sibId);
+            scopeBranchIds(sibId).forEach((id) => hidden.add(id));
+          });
+        }
+        // Korunan çekirdek kişiler asla gizlenmez.
+        [focal.id, P.id, P2 && P2.id, sId, gpId].forEach((id) => id && hidden.delete(id));
+        return hidden;
+      }
+
+      // Aktif görünümde gizli olan kişiler (ekran + çıktı). Aktif görünüm yoksa boş.
+      function currentViewHiddenIds() {
+        if (!state.treeViewGP) return EMPTY_HIDDEN;
+        return viewHiddenForGP(state.treeViewGP);
       }
 
       function escapeHtml(str) {
@@ -1917,9 +2066,11 @@
         let unlinkedBox = null;
         if (state.people.length === 0) return { nodes, unlinkedBox };
 
+        // Aktif soyağacı görünümü (4 büyükebeveyn): ekran ve çıktı için geçerli.
+        const viewHidden = currentViewHiddenIds();
         // Kapsam dışı bırakılan kişiler yalnızca dışa aktarım (önizleme/PNG/PDF) hesabında elenir.
         const hiddenSet = opts && opts.excludeHidden ? exportHiddenIds : EMPTY_HIDDEN;
-        const vis = (p) => Boolean(p) && p.showInTree !== false && !hiddenSet.has(p.id);
+        const vis = (p) => Boolean(p) && p.showInTree !== false && !viewHidden.has(p.id) && !hiddenSet.has(p.id);
 
         let focal = getPerson(targetFocalId) || getPerson(state.settings.focalId);
         if (!vis(focal)) {
@@ -2166,8 +2317,12 @@
           if (!ups.length) return items;
 
           const base = [...items];
+          // Tek ata kolu varsa (diğer eş evlilikle katılmış ya da o tarafın ataları
+          // gizli): kardeşleri yaşa göre böl — büyükler sola, küçükler sağa, ata çifti
+          // omurganın üstünde ortalı. İki kol varsa baba tarafı sol / anne tarafı sağ
+          // kalır ki çizgiler kesişmesin.
           const branches = ups.map((b) => {
-            const side = X.members.length === 1 ? 'both' : b.idx === 0 ? 'left' : 'right';
+            const side = X.members.length === 1 || ups.length === 1 ? 'both' : b.idx === 0 ? 'left' : 'right';
             return upBranch(b.P, baseItem, b.idx, b.person, side, base);
           });
           if (branches.length === 2) resolveBranchPair(branches[0], branches[1]);
@@ -2204,10 +2359,13 @@
           rightSibs.forEach((l) => placeSib(l, true));
           [...leftSibs].reverse().forEach((l) => placeSib(l, false));
 
-          const xs = attachRefs.map((r) => r.item.x + r.off);
-          const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
-          const aOff = attachRefs.reduce((s, r) => s + r.origin, 0) / attachRefs.length;
-          const aItem = { unit: A, x: mid - aOff };
+          // Ata çifti (A), omurga çocuğunun (odak kişiye giden hat = attachRefs[0])
+          // tam üstüne oturur; yan kardeşler (hala/amca, teyze/dayı) bu hattın dışında
+          // kalır. Böylece odak soyu ata çiftinin altında ortalı durur. Kardeşi olmayan
+          // dallarda bu, eski "çocukların ortası" davranışıyla aynıdır (iki-kol simetrisi korunur).
+          const spine = attachRefs[0];
+          const aOff = spine.origin;
+          const aItem = { unit: A, x: spine.item.x + spine.off - aOff };
 
           const upperBase = [aItem, ...sibItems, ...baseItems];
           const before = upperBase.length;
@@ -2416,7 +2574,40 @@
         return { nodes, unlinkedBox };
       }
 
+      // Sol-alt 4 büyükebeveyn görünümü butonlarını kurar ve varsayılanı seçer.
+      function renderViewSwitcher() {
+        const wrap = document.getElementById('view-switcher');
+        const box = document.getElementById('view-switcher-btns');
+        if (!wrap || !box) return;
+        const gps = getFocalGrandparents();
+        if (gps.length === 0) {
+          wrap.classList.add('hidden');
+          state.treeViewGP = null;
+          return;
+        }
+        // Geçerli bir görünüm seçili değilse ilk büyükebeveyni varsayılan yap.
+        if (!state.treeViewGP || !gps.some((g) => g.id === state.treeViewGP)) {
+          state.treeViewGP = gps[0].id;
+        }
+        wrap.classList.remove('hidden');
+        box.innerHTML = '';
+        gps.forEach((g) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'view-btn px-2.5 py-1.5 text-[11px] text-left' + (g.id === state.treeViewGP ? ' active' : '');
+          b.textContent = g.name;
+          b.addEventListener('click', () => {
+            if (state.treeViewGP === g.id) return;
+            state.treeViewGP = g.id;
+            renderTree();
+            fitAllTree(true);
+          });
+          box.appendChild(b);
+        });
+      }
+
       function renderTree() {
+        renderViewSwitcher();
         const res = computeLayoutForFocal(state.settings.focalId);
         layoutNodes = res.nodes;
         unlinkedBounds = res.unlinkedBox;
@@ -4549,6 +4740,31 @@
           } finally {
             btn.disabled = false;
             btn.textContent = 'Arşive Gir';
+          }
+        });
+
+        document.getElementById('btn-google-login').addEventListener('click', async () => {
+          clearAuthError();
+          const btn = document.getElementById('btn-google-login');
+          btn.disabled = true;
+          try {
+            const provider = new GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await signInWithPopup(auth, provider);
+            // Giriş onAuthStateChanged üzerinden yönlendirilir
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+              // Kullanıcı pencereyi kapattı; sessizce geç
+            } else if (code === 'auth/operation-not-allowed') {
+              showAuthError('Google ile giriş Firebase Console’da henüz etkinleştirilmemiş.');
+            } else if (code === 'auth/unauthorized-domain') {
+              showAuthError('Bu alan adı Firebase’de yetkili değil (Authorized domains).');
+            } else {
+              showAuthError('Google ile giriş başarısız oldu. Lütfen tekrar deneyin.');
+            }
+          } finally {
+            btn.disabled = false;
           }
         });
 
